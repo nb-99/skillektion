@@ -42,9 +42,11 @@ Skip an irrelevant lane only with a short reason. Architecture-quality
 judgments about the whole subsystem, beyond what the diff shows, belong to the
 `architecture-review` skill. For substantial changes, dispatch one independent
 reviewer per relevant lane in parallel when the client supports it. Otherwise
-perform separate sequential passes with fresh attention. Give each reviewer the
-same scope, intent, diff, repository rules, check results, assigned lane, and
-rubric.
+perform separate sequential passes with fresh attention. Keep reviewer prompts
+neutral and factual: pass only the scope, user intent or spec, diff, repository
+rules, raw check commands and outputs, assigned lane, and rubric. Omit the
+author's design rationale, excuses, reassurances, or steering about where bugs
+are or are not, and do not pass `lead-judgment.md` to reviewers.
 
 Reviewer prompts must state the objective, boundaries, allowed checks, and
 expected report. Keep tracked and untracked repository files unchanged. Reviewers
@@ -55,18 +57,25 @@ that directory before submitting the report. Checks must leave the repository
 and external systems unchanged.
 
 Apply the run-proven standard: a finding survives only when a run backs it.
+Require every claimed failure to be practically reachable through a realistic
+caller, entry point, or operational input within the system's domain. When
+writing a reproduction, drive a realistic entry point with plausible domain
+inputs rather than calling an internal helper directly or feeding contrived,
+out-of-domain values that real workloads will not produce (unless the
+specification, public contract, or threat model explicitly covers them). Tell
+reviewers not to spend effort probing unrealistic or implausible scenarios.
+
 For each finding, report the exact, self-contained command you ran, its output,
 and the expected output. If the command needs scratch files, include the setup
 in the command so each run recreates its scripts and fixtures in a fresh
 directory. Report findings without a run (style, naming, structure, and risks
-that need a future change to matter) as lead-judgment observations.
-No findings is a valid result; reviewers with no findings still state residual
-test risk. Reviewers must return findings with severity,
-location, reachable impact, evidence, the proving command and its output, and
-a minimal fix direction. Use **high** for release-blocking or materially
-unsafe behavior, **medium** for reachable defects or significant missing
-requirements, and **low** for bounded risks or maintainability problems with
-concrete impact.
+that need a future change to matter) as lead-judgment observations. No findings
+is a valid result; reviewers with no findings still state residual test risk.
+Reviewers must return findings with severity, location, reachable impact,
+evidence, the proving command and its output, and a minimal fix direction. Use
+**high** for release-blocking or materially unsafe behavior, **medium** for
+reachable defects or significant missing requirements, and **low** for bounded
+risks or maintainability problems with concrete impact.
 
 ## 3. Verify Findings
 
@@ -77,13 +86,16 @@ After every reviewer returns:
    not mutate the repository or external systems. For a scratch reproduction,
    use your own fresh scratch directory and clean it up afterward. The reviewer
    has removed theirs; a missing path from that run is not evidence for or
-   against the finding. Keep a finding only when the output shows a failure
-   that breaks the stated intent. Drop the rest and record the count and reason
-   per reviewer. Merge findings that share a root cause.
+   against the finding. Keep a finding only when the output shows a practically
+   reachable failure that breaks the stated intent. Drop the rest and record the
+   count and reason per reviewer. Merge findings that share a root cause.
 3. For findings that cannot carry a run, trace high-impact correctness and
    security claims through actual callers, boundaries, and runtime paths
    before promoting them above observation status.
-4. Reject hypothetical states prevented by validation or types.
+4. Reject hypothetical states prevented by validation or types, and dismiss
+   contrived or out-of-domain reproductions (for example, extreme values or
+   synthetic helper calls that no realistic caller or workload produces) unless
+   the specification, contract, or threat model explicitly covers them.
 5. Reject preference-only rewrites without concrete impact.
 6. Check repository conventions and known constraints before judging a pattern.
 7. Treat agreement as a signal, never proof.

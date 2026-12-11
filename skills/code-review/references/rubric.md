@@ -12,10 +12,13 @@ Apply only the lanes relevant to the change.
 
 ### Behavior And Regressions
 
-- Trace happy and failure paths, edge cases, boundary values, retries,
-  concurrency, and partial prior runs.
+- Trace happy and failure paths, realistic edge cases and boundary values,
+  retries, concurrency, and partial prior runs.
 - Check for regressions in existing behavior, callers, contracts, and defaults.
-- Show the reachable execution path for a claimed bug.
+- Show the reachable trigger path from an actual caller or entry point with
+  plausible domain inputs for every claimed bug; skip contrived or
+  out-of-domain inputs unless the specification, contract, or threat model
+  explicitly covers them.
 - Distinguish a root-cause fix from a guard that only hides the symptom.
 
 ### Tests And Verification
@@ -67,7 +70,9 @@ Apply only the lanes relevant to the change.
   time-of-check/time-of-use risks.
 - Check destructive or irreversible paths for missing safeguards, validation, or
   confirmation boundaries.
-- Report only reachable security issues, not generic possibilities.
+- Report only security issues reachable across an actual trust boundary under
+  the system's threat model, not generic possibilities or attacker assumptions
+  outside that boundary.
 
 ## Design
 
