@@ -4,8 +4,11 @@ Filter reviewer output instead of concatenating it.
 
 - Reviewers tend to inflate nits when no defect is present. A review containing
   only preferences can correctly conclude that the change is sound.
-- A hypothetical state is actionable only when callers or external inputs can
-  reach it. Trace the path.
+- A failure is actionable only when a realistic caller, entry point, or
+  workload can trigger it with plausible domain inputs. Trace the path, and
+  dismiss synthetic reproductions that bypass callers or rely on extreme,
+  out-of-domain values unless the contract or threat model explicitly covers
+  them.
 - Extraction, interfaces, or abstractions need a second real use or a concrete
   problem. Different taste is not a defect.
 - A finding may reveal that the reviewer missed repository context. Check the
