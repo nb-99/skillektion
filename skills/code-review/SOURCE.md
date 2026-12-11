@@ -20,4 +20,9 @@ prohibition to repository files while explicitly permitting throwaway
 reproduction scripts in a temporary scratch directory and temporary tool
 environments such as `nix-shell -p`. Reviewers remove their scratch directory
 before reporting and provide a self-contained command the lead can rerun in a
-fresh directory. Licensed under the MIT terms in `LICENSE.upstream`.
+fresh directory. The skill organizes the rubric into five review lanes
+(`correctness`, `quality`, `security`, `design`, `performance`), covering
+regressions, bounded idiomatic patterns, missed simplification, reuse, dead
+code, implementation shortcuts, leftovers from earlier attempts, destructive
+paths, and architectural pattern conformance. Licensed under the MIT terms in
+`LICENSE.upstream`.

@@ -22,11 +22,12 @@ It changes the following:
   subagent call, and stops on clients that cannot do that.
 - Continues with the remaining members while they cover at least two labs;
   upstream stops when it cannot reach three providers.
-- Loads this catalog's `code-review` skill for the review lenses, finding
-  format, run-proven standard, verification, and verdicts, and adds a
-  readiness score per member. Plans get a recommendation and readiness score.
-  Upstream asks for a score on code reviews only and has no verification
-  step.
+- Loads this catalog's `code-review` skill for the review lanes, finding
+  format, run-proven standard, verification, and verdicts, adds a readiness
+  score per member, and allows each member to dispatch per-lane read-only
+  reviewers on its own assigned model for large changes. Plans get a
+  recommendation and readiness score. Upstream asks for a score on code reviews
+  only and has no verification step.
 - Replaces "continue until all delegates are satisfied" with an ordered loop:
   stop when no verified finding needs action, after three rounds, or when the
   mean score stops rising. Plans and designs get one round.
