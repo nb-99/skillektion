@@ -24,26 +24,27 @@ problem the change solves. Derive the intent from the request, diff, commits,
 and linked context. When that evidence contradicts the request, show the
 conflict. Ask only when none of them establishes the intent.
 
-## 2. Select Review Lenses
+## 2. Select Review Lanes
 
-Use every relevant lens:
+Use every relevant lane from [rubric.md](references/rubric.md):
 
-- completeness;
-- correctness;
-- simplification and architecture;
-- security;
-- code and configuration quality;
-- tests and verification;
-- performance;
-- documentation.
+- **correctness:** completeness, edge cases, regressions, and tests and
+  verification;
+- **quality:** code and configuration quality, bounded idiomatic patterns,
+  simplification, reuse, dead code, shortcuts, and leftovers;
+- **security:** trust boundaries, permissions, secrets, injection, and
+  destructive or irreversible paths;
+- **design:** architecture, pattern conformance, data structures, and
+  documentation;
+- **performance:** hot paths, scaling, and needless work.
 
-Skip an irrelevant lens only with a short reason. Architecture-quality
+Skip an irrelevant lane only with a short reason. Architecture-quality
 judgments about the whole subsystem, beyond what the diff shows, belong to the
-`architecture-review` skill. For substantial changes,
-dispatch one independent reviewer per relevant category in parallel when the
-client supports it. Otherwise perform separate sequential passes with fresh
-attention. Give each reviewer the same scope, intent, diff, repository rules,
-and rubric.
+`architecture-review` skill. For substantial changes, dispatch one independent
+reviewer per relevant lane in parallel when the client supports it. Otherwise
+perform separate sequential passes with fresh attention. Give each reviewer the
+same scope, intent, diff, repository rules, check results, assigned lane, and
+rubric.
 
 Reviewer prompts must state the objective, boundaries, allowed checks, and
 expected report. Keep tracked and untracked repository files unchanged. Reviewers
@@ -59,7 +60,8 @@ and the expected output. If the command needs scratch files, include the setup
 in the command so each run recreates its scripts and fixtures in a fresh
 directory. Report findings without a run (style, naming, structure, and risks
 that need a future change to matter) as lead-judgment observations.
-No findings is a valid result. Reviewers must return findings with severity,
+No findings is a valid result; reviewers with no findings still state residual
+test risk. Reviewers must return findings with severity,
 location, reachable impact, evidence, the proving command and its output, and
 a minimal fix direction. Use **high** for release-blocking or materially
 unsafe behavior, **medium** for reachable defects or significant missing
@@ -113,5 +115,5 @@ symptoms of one root cause or whether low-value issues escaped filtering.
 
 If there are no actionable findings, say so explicitly and still state residual
 test risk or unverified assumptions. The review is complete when every relevant
-lens has a recorded result and every reported finding has been verified against
+lane has a recorded result and every reported finding has been verified against
 the repository context.

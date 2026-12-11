@@ -13,7 +13,7 @@ output, decide what holds, and make the fixes.
 ## 1. Prepare
 
 - Load the `code-review` skill and read its rubric and lead-judgment
-  references. Council uses its review lenses, finding format, run-proven
+  references. Council uses its review lanes, finding format, run-proven
   standard, verification steps, and verdicts. Council's members and report
   replace code-review's reviewer dispatch and output steps.
 - Address open pull-request comments, fix known issues, and run the relevant
@@ -47,16 +47,28 @@ State the roster with exact identifiers before the first round.
 
 ## 3. Run a round
 
-Start every member in the same turn. Use a read-only review agent for a change
-and a read-only advisory agent for a plan when the client has them; otherwise
-instruct a general agent that it must not edit files. If the review agent
-expects one lane or category, assign all of them. Give every member the same
-intent, subject, repository rules, and the checks already run, and tell it
-that no findings is a valid result.
+Start every member in the same turn. Use a read-only council-member or review
+agent for a change and a read-only council-member or advisory agent for a plan
+when the client has them; otherwise instruct a general agent that it must not
+edit files. Give every member the same intent, subject, repository rules, and
+the checks already run, and tell it that no findings is a valid result (with
+residual test risk when no findings exist).
 
 For a change, give each member code-review's rubric, run-proven standard, and
-reviewer finding format, and ask for a full review across every lens. Also
-ask for a score out of 10 for whether the change is ready to merge.
+reviewer finding format, and ask for a full review across every relevant lane
+(if the agent expects an explicit scope or lane, assign all relevant lanes).
+Also ask for a score out of 10 for whether the change is ready to merge.
+
+When the change is large enough that splitting by lane improves depth, or when
+the user asks for a lane-split council, instruct each member to dispatch one
+read-only lane reviewer per relevant lane using that member's own assigned
+model identifier, then merge its lane reports into one member report and one
+readiness score out of 10. Pass each member its exact resolved model identifier
+so every lane reviewer stays on that lab's model. If the client or member agent
+cannot run nested subagents with per-call model overrides, fall back to a
+single-pass full review per member (or host-dispatched per-lane reviews per
+member, taking the lowest lane score as that member's score) and note the
+fallback.
 
 For a plan or design, ask each member for one recommendation, the main risks,
 the assumptions, the evidence that would change the answer, and a score out of

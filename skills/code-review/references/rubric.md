@@ -1,44 +1,27 @@
 # Review Rubric
 
-Apply only the lenses relevant to the change.
+Apply only the lanes relevant to the change.
 
-## Completeness
+## Correctness
+
+### Completeness
 
 - Does the change implement the requested behavior end to end?
 - Are callers, migrations, configuration, errors, docs, and cleanup included?
 - Does anything remain in a half-migrated or contradictory state?
 
-## Correctness
+### Behavior And Regressions
 
-- Trace happy and failure paths, boundary values, retries, concurrency, and
-  partial prior runs.
+- Trace happy and failure paths, edge cases, boundary values, retries,
+  concurrency, and partial prior runs.
+- Check for regressions in existing behavior, callers, contracts, and defaults.
 - Show the reachable execution path for a claimed bug.
 - Distinguish a root-cause fix from a guard that only hides the symptom.
 
-## Simplification And Architecture
+### Tests And Verification
 
-- Does responsibility sit at the correct boundary and abstraction level?
-- Do data structures match domain and access patterns?
-- Can indirection, configuration, or compatibility scaffolding be removed?
-- Do not penalize simple code for lacking an abstraction.
-
-## Security
-
-- Trace untrusted inputs to sensitive sinks.
-- Check authentication, authorization, secret exposure, unsafe shell/SQL/HTML,
-  path handling, and time-of-check/time-of-use risks.
-- Report only reachable security issues, not generic possibilities.
-
-## Quality
-
-- Follow repository conventions and instructions.
-- Flag unclear names, hidden state, duplicated policy, stale comments, and
-  lengthy comments that structure or naming could replace.
-- Prefer the smallest correct fix over speculative extensibility.
-
-## Tests And Verification
-
-- Do tests cover behavior rather than implementation details?
+- Do tests cover behavior rather than implementation details, and prove the
+  requested behavior?
 - Does a bug fix reproduce the defect before proving the fix?
 - Are integration boundaries and failure paths exercised?
 - Treat weakened assertions, removed coverage, hard-coded behavior, or
@@ -46,14 +29,64 @@ Apply only the lenses relevant to the change.
   correctness.
 - Verify actual artifacts instead of trusting summaries or proxy signals.
 
-## Performance
+## Quality
 
-- Identify changed hot paths, algorithmic growth, repeated I/O, excessive
-  allocations, fan-out, and unbounded work.
-- Require measurement or a traceable cost model for performance findings.
+### Code Quality And Best Practices
 
-## Documentation
+- Follow repository conventions and instructions.
+- Flag non-idiomatic code or stack/framework anti-patterns that create concrete
+  bugs, lifecycle or resource hazards, or maintenance friction compared to
+  established repository patterns; do not request abstractions or design
+  patterns without a concrete problem.
+- Flag unclear names, hidden state, duplicated policy, and stale, irrelevant, or
+  lengthy comments that structure or naming could replace.
+- Prefer the smallest correct fix over speculative extensibility.
+
+### Simplification
+
+- Flag missed opportunities for simplicity: unnecessary control flow,
+  indirection, configuration, or compatibility scaffolding that can be removed
+  without losing behavior.
+- Flag missed reuse where new code reimplements existing codebase utilities or
+  duplicates logic that should be shared across real uses.
+- Flag code made dead or unreachable by the change (unused helpers, imports,
+  branches, or superseded paths).
+
+### Cleanup
+
+- Flag implementation shortcuts and workarounds (bypassed validation, brittle
+  special cases, or quick patches) when a proper fix is warranted.
+- Flag leftovers from earlier attempts, such as abandoned helpers, debug output,
+  temporary scaffolding, or stray edits.
+
+## Security
+
+- Trace untrusted inputs across trust boundaries to sensitive sinks.
+- Check authentication, authorization, permissions, secret exposure, injection
+  (shell, SQL, HTML, and similar sinks), path handling, and
+  time-of-check/time-of-use risks.
+- Check destructive or irreversible paths for missing safeguards, validation, or
+  confirmation boundaries.
+- Report only reachable security issues, not generic possibilities.
+
+## Design
+
+### Architecture
+
+- Does responsibility sit at the correct boundary and abstraction level?
+- Does the change conform to the repository's established architectural patterns
+  and layering, or clearly justify any intentional deviation?
+- Do data structures match domain and access patterns?
+- Do not penalize simple code for lacking an abstraction.
+
+### Documentation
 
 - Do instructions, examples, schemas, migration notes, and operational docs
   match the implemented behavior?
 - Remove stale or redundant prose and preserve rationale the code cannot express.
+
+## Performance
+
+- Identify changed hot paths, algorithmic growth, needless work, repeated I/O,
+  excessive allocations, fan-out, and unbounded work.
+- Require measurement or a traceable cost model for performance findings.
