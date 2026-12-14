@@ -186,7 +186,12 @@ def parse_remote(url: str) -> tuple[str, str]:
     return host, path
 
 
-def parse_web_url(ref: str) -> tuple[str, str, str, int]:
+URL_ONLY_ERROR = "this monitor requires a canonical HTTPS PR/MR URL without --host or --repo"
+
+
+def parse_web_url(ref: str, *, canonical: bool = False) -> tuple[str, str, str, int]:
+    if canonical and not re.fullmatch(r"https://[a-zA-Z0-9][a-zA-Z0-9.-]*(?::[0-9]+)?/[a-zA-Z0-9_./-]+", ref):
+        fail(URL_ONLY_ERROR)
     parsed = urlparse(ref)
     host = parsed.netloc.split("@")[-1]
     path = parsed.path.strip("/")
@@ -197,7 +202,15 @@ def parse_web_url(ref: str) -> tuple[str, str, str, int]:
     ):
         match = re.match(pattern, path)
         if match:
+            if canonical:
+                # Ordinary links may include a tab or fragment. The monitor needs the exact target.
+                if ref != f"https://{host}/{match[0]}" or match[2].startswith("0"):
+                    fail(URL_ONLY_ERROR)
+                if "/" not in match[1] or any(part in ("", ".", "..") for part in match[1].split("/")):
+                    fail(URL_ONLY_ERROR)
             return kind, host, match.group(1), int(match.group(2))
+    if canonical:
+        fail(URL_ONLY_ERROR)
     fail(f"not a pull or merge request URL: {ref}")
 
 
@@ -252,6 +265,10 @@ def current_number(kind: str, hostname: str, repo: str) -> int:
 
 def resolve(args: argparse.Namespace) -> Target:
     ref = args.ref
+    if args.url_only:
+        if not ref or args.host is not None or args.repo is not None:
+            fail(URL_ONLY_ERROR)
+        return Target(*parse_web_url(ref, canonical=True))
     if ref and "://" in ref:
         kind, hostname, repo, number = parse_web_url(ref)
         return Target(args.host or kind, hostname, repo, number)
@@ -944,13 +961,6 @@ def main() -> None:
             cmd.add_argument("--timeout", type=int, default=3000)
             cmd.add_argument("--settle", type=int, default=120)
     args = parser.parse_args()
-    if args.url_only:
-        if args.host or args.repo or not re.fullmatch(
-            r"https://[a-zA-Z0-9][a-zA-Z0-9.-]*(?::[0-9]+)?/(?![.]{1,2}/)[a-zA-Z0-9_.-]+/"
-            r"(?:(?![.]{1,2}/)[a-zA-Z0-9_.-]+/)+"
-            r"(?:pulls?|-/merge_requests)/[1-9][0-9]*", args.ref or ""
-        ):
-            fail("this monitor requires a canonical HTTPS PR/MR URL without --host or --repo")
     try:
         target = resolve(args)
         if args.command == "snapshot":

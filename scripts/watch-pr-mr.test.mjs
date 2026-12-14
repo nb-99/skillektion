@@ -71,6 +71,9 @@ test("a transient failure can still time out and an unknown PR stays distinct", 
 
 test("the URL-only monitor rejects discovery and host overrides before running a CLI", (t) => {
   for (const args of [["17"], [url, "--host", "gitlab"], [url, "--repo", "other/project"], [`${url}/files`],
+    [`${url}/pull/99`], ["https://codeberg.org/example/project/pulls/17/pulls/99"],
+    ["https://gitlab.com/example/project/-/merge_requests/17/-/merge_requests/99"],
+    [`${url}/`], [`${url}?tab=files`], ["https://github.com/example/project/pull/0"],
     ["https://github.com/org/../pull/5"], ["https://github.com/org/./pull/5"]]) {
     const result = monitor(t, "gh", "unexpected CLI call", "snapshot", ...args);
     assert.equal(result.status, 2);
