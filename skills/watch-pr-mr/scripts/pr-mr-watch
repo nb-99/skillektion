@@ -25,7 +25,7 @@ wait prints one line per event on stdout and exits:
        ready       the gate verdict is ready or waiting-for-review, and
                    --settle seconds have passed since wait started
        any-change  the first event arrived, whatever it is
-  1  the agent must act: a check failed, conflicts, the PR/MR closed, the host
+  1  the agent must act: authentication failed, a check failed, conflicts, the PR/MR closed, the host
      stayed unreachable, or (ready only) a gate blocker or a new comment or
      review from someone else
   2  bad arguments, unknown PR/MR, or another watcher holds this PR/MR
@@ -71,6 +71,26 @@ class NotFound(HostError):
     pass
 
 
+class LoginError(HostError):
+    """Retrying a missing or rejected login cannot repair it."""
+
+
+LOGIN_ERROR = re.compile(
+    r"\bHTTP(?:/\d(?:\.\d)?)? 401\b|\b401 Unauthorized\b|\bbad credentials\b|"
+    r"\b(?:gh|glab|fgj) auth login\b|populate the GH_TOKEN environment variable|"
+    r"\bnot logged in\b|\bauthentication required\b",
+    re.I,
+)
+
+
+def check_login(cli: str, detail: str) -> None:
+    if cli in ("gh", "glab", "fgj") and LOGIN_ERROR.search(detail):
+        raise LoginError(
+            f"{cli} authentication unavailable. Check `{cli} auth status` for this host. "
+            "If it works directly, check the watcher's sandbox permissions."
+        )
+
+
 NOT_FOUND = re.compile(r"\b404\b|Could not resolve to a|no (open )?(pull|merge) requests? (found|available)", re.I)
 
 
@@ -87,6 +107,7 @@ def run(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
     except subprocess.TimeoutExpired:
         raise HostError(f"{' '.join(cmd[:3])}: no answer within 120s") from None
     if check and proc.returncode != 0:
+        check_login(cmd[0], proc.stderr or proc.stdout)
         detail = (proc.stderr or proc.stdout).strip().splitlines()
         message = f"{' '.join(cmd[:3])}: {detail[-1] if detail else 'failed'}"
         raise (NotFound if NOT_FOUND.search(proc.stderr + proc.stdout) else HostError)(message)
@@ -419,10 +440,12 @@ def gh_author(node: Json) -> tuple[str, bool]:
 
 def github_snapshot(t: Target) -> dict[str, Any]:
     owner, _, name = t.repo.partition("/")
-    data = run_json(gh_api(t, "graphql", "-f", f"query={GH_QUERY}", "-F", f"owner={owner}",
-                           "-F", f"name={name}", "-F", f"number={t.number}"))
+    data = run_json(gh_api(t, "graphql", "-f", f"query={GH_QUERY}", "-f", f"owner={owner}",
+                           "-f", f"name={name}", "-F", f"number={t.number}"))
     if data.get("errors"):
-        raise HostError("; ".join(e.get("message", "") for e in data["errors"]))
+        message = "; ".join(e.get("message", "") for e in data["errors"])
+        check_login("gh", message)
+        raise HostError(message)
     pr = data["data"]["repository"]["pullRequest"]
     if pr is None:
         fail(f"pull request {t.key} not found")
@@ -478,6 +501,8 @@ def github_snapshot(t: Target) -> dict[str, Any]:
     if pr["state"] == "OPEN":
         compare = run(gh_api(t, f"repos/{t.repo}/compare/{quote(pr['baseRefName'], safe='')}...{pr['headRefOid']}",
                              "--jq", ".behind_by"), check=False)
+        if compare.returncode:
+            check_login("gh", compare.stderr or compare.stdout)
         if compare.returncode == 0 and compare.stdout.strip().isdigit():
             behind = int(compare.stdout.strip()) > 0
 
@@ -626,6 +651,8 @@ def forgejo_api(hostname: str, endpoint: str) -> Json:
 def forgejo_protection(t: Target, base: str) -> dict[str, Any] | None:
     try:
         rules = forgejo_api(t.hostname, f"repos/{t.repo}/branch_protections") or []
+    except LoginError:
+        raise
     except HostError:
         return None
     exact = [r for r in rules if r.get("rule_name") == base]
@@ -882,6 +909,8 @@ class Watch:
                 snap = snapshot(self.target)
             except NotFound as error:
                 fail(str(error))
+            except LoginError as error:
+                fail(str(error), 1)
             except HostError as error:
                 errors += 1
                 print(f"pr-mr-watch: {error}", file=sys.stderr)
@@ -902,6 +931,7 @@ class Watch:
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="pr-mr-watch", description=__doc__.split("\n\n")[0])
+    parser.add_argument("--url-only", action="store_true", help="require a canonical HTTPS PR/MR URL without host or repository overrides")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("snapshot", "wait"):
         cmd = sub.add_parser(name)
@@ -914,6 +944,13 @@ def main() -> None:
             cmd.add_argument("--timeout", type=int, default=3000)
             cmd.add_argument("--settle", type=int, default=120)
     args = parser.parse_args()
+    if args.url_only:
+        if args.host or args.repo or not re.fullmatch(
+            r"https://[a-zA-Z0-9][a-zA-Z0-9.-]*(?::[0-9]+)?/(?![.]{1,2}/)[a-zA-Z0-9_.-]+/"
+            r"(?:(?![.]{1,2}/)[a-zA-Z0-9_.-]+/)+"
+            r"(?:pulls?|-/merge_requests)/[1-9][0-9]*", args.ref or ""
+        ):
+            fail("this monitor requires a canonical HTTPS PR/MR URL without --host or --repo")
     try:
         target = resolve(args)
         if args.command == "snapshot":
