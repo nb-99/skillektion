@@ -5,13 +5,15 @@ description: Wait on a pull or merge request's CI, review bots, and reviews, and
 
 # Watch a PR/MR
 
-Run `scripts/pr-mr-watch` by its absolute path in this skill directory.
-Use the canonical HTTPS PR/MR URL for REF. The watcher needs Python 3 and
-a host CLI with a working login: `gh` for GitHub, `glab` for GitLab, and `fgj`
-for Forgejo, whose reference also uses `fj`. For commands the script does
-not cover, such as marking a
-PR/MR ready, turning off auto-merge, requesting a review, replying to or
-resolving a thread, and rerunning a job, read the host reference:
+If the host gives you a `pr-mr-watch` path, use it for every example below.
+Otherwise, run `scripts/pr-mr-watch` by its absolute path in this skill
+directory. The bundled script needs Python 3.
+
+Use the canonical HTTPS PR/MR URL for REF. The watcher needs a working CLI
+login: `gh` for GitHub, `glab` for GitLab, or `fgj` for Forgejo, whose
+reference also uses `fj`. For actions such as marking a PR/MR ready,
+turning off auto-merge, requesting a review, replying to or resolving a
+thread, and rerunning a job, read the host reference:
 [GitHub](references/github.md), [GitLab](references/gitlab.md), or
 [Forgejo](references/forgejo.md).
 
