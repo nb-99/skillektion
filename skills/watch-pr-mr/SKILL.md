@@ -5,10 +5,10 @@ description: Wait on a pull or merge request's CI, review bots, and reviews, and
 
 # Watch a PR/MR
 
-Run `scripts/pr-mr-watch` from this skill's directory by its absolute path. It
-needs Python 3 and the host's CLI with a working login: `gh` for GitHub, `glab`
-for GitLab, and `fgj` for Forgejo, whose reference also uses `fj`. It detects
-the host from a PR/MR URL or the `origin` remote. For commands the script does
+Run `scripts/pr-mr-watch` by its absolute path in this skill directory.
+Use the canonical HTTPS PR/MR URL for REF. The watcher needs Python 3 and
+a host CLI with a working login: `gh` for GitHub, `glab` for GitLab, and `fgj`
+for Forgejo, whose reference also uses `fj`. For commands the script does
 not cover, such as marking a
 PR/MR ready, turning off auto-merge, requesting a review, replying to or
 resolving a thread, and rerunning a job, read the host reference:
@@ -17,8 +17,7 @@ resolving a thread, and rerunning a job, read the host reference:
 
 ## Read the state
 
-Run `pr-mr-watch snapshot [REF]` first. REF is a number or URL; without it the
-script uses the open PR/MR of the current branch. The JSON has the same fields
+Run `pr-mr-watch snapshot REF` first. The JSON has the same fields
 on every host. Its `gate` sorts what stands between the PR/MR and merging by
 who has to act:
 
@@ -37,7 +36,7 @@ you wait.
 ## Wait
 
 ```sh
-pr-mr-watch wait [REF] [--until ready|green|any-change] [--timeout 3000] [--settle 120]
+pr-mr-watch wait REF [--until ready|green|any-change] [--timeout 3000] [--settle 120]
 ```
 
 - `ready` (default): wait until the verdict is `ready` or
@@ -55,9 +54,11 @@ one long foreground command. Set the harness timeout above `--timeout`.
 | Exit | Meaning |
 | --- | --- |
 | 0 | The condition holds, or the PR/MR merged. |
-| 1 | You must act: a check failed, conflicts, the PR/MR closed, or the host stayed unreachable. With `ready`, also a gate blocker or a new comment or review from someone else. |
+| 1 | You must act: authentication failed, a check failed, conflicts, the PR/MR closed, or the host stayed unreachable. With `ready`, also a gate blocker or a new comment or review from someone else. |
 | 2 | Bad arguments, an unknown PR/MR, or another watcher already holds this PR/MR. |
 | 3 | The timeout elapsed. |
+
+If authentication fails, check the host CLI's login and the watcher's sandbox permissions before restarting. The watcher stops immediately on a missing or rejected login.
 
 Watch each PR/MR with this script only, one watcher at a time; it refuses a
 second one. Start it again after each push, after you handle an exit 1, after
