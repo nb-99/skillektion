@@ -1,0 +1,36 @@
+skills/watch-pr-mr/SKILL.md
+  s_09fa9afea3b254::t_fc0364013db6fe 57,61
+  s_09fa9afea3b254::t_ff9c6f35a0e1ae 8-11,20,39
+  s_f2f05664029677::t_91a95f6f2bd20e 62
+scripts/watch-pr-mr.test.mjs
+  s_09fa9afea3b254::t_ff9c6f35a0e1ae 68-69,73-74
+  s_09fa9afea3b254::t_e8467bf8a169ec 1-12,26,29-34,51-67,70-72,75-79
+  s_09fa9afea3b254::t_f29e53826b21f2 13-25,27-28,35-50
+skills/watch-pr-mr/scripts/pr-mr-watch
+  s_09fa9afea3b254::t_ff9c6f35a0e1ae 949-950
+  s_09fa9afea3b254::t_fc0364013db6fe 28,74-93,110,443-444,446-448,504-505,654-655,912-913,934,947-948,951-953
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8213beda6ab989feb2285191c3676ca2095c72c7",
+  "prompts": {},
+  "sessions": {
+    "s_09fa9afea3b254": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d8c4b8f16ffeysc4HwQ9gsMXKt",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "nb99 <niklas@beilmann.dev>"
+    },
+    "s_f2f05664029677": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d8bd6e437ffesRUceJR5KBlzXr",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "nb99 <niklas@beilmann.dev>"
+    }
+  }
+}
