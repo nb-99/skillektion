@@ -1,0 +1,22 @@
+skills/watch-pr-mr/scripts/pr-mr-watch
+  s_09fa9afea3b254::t_91a51eb9df3b81 189-191,193,205-210
+  s_09fa9afea3b254::t_2ab62a08d21414 192,194,212-213,268-271
+scripts/watch-pr-mr.test.mjs
+  s_09fa9afea3b254::t_91a51eb9df3b81 74-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d664928a678aaa596c34b1b871560bdc402b8ce",
+  "prompts": {},
+  "sessions": {
+    "s_09fa9afea3b254": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d8c4b8f16ffeysc4HwQ9gsMXKt",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "nb99 <niklas@beilmann.dev>"
+    }
+  }
+}
