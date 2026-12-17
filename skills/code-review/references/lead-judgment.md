@@ -17,5 +17,9 @@ Filter reviewer output instead of concatenating it.
   raises them.
 - Independent agreement raises priority, but correlated reviewers can agree and
   still be wrong.
+- Separate measured evidence from inferred estimates and lane scores. Treat
+  unmeasured inferences as observations or residual risk unless verified; use a
+  low lane score and its missing-evidence note to inspect untested paths, never
+  as a finding or merge gate on its own.
 - Show dismissed findings with reasons. Visible filtering builds trust and lets
   the user challenge the decision.

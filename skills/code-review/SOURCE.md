@@ -21,11 +21,15 @@ reproduction scripts in a temporary scratch directory and temporary tool
 environments such as `nix-shell -p`. Reviewers remove their scratch directory
 before reporting and provide a self-contained command the lead can rerun in a
 fresh directory. Reviewer briefs stay neutral and factual (excluding author
-rationale, steering, and `lead-judgment.md`), and reproductions must use
-realistic entry points and plausible domain inputs rather than contrived or
-out-of-domain values. The skill organizes the rubric into five review lanes
-(`correctness`, `quality`, `security`, `design`, `performance`), covering
-regressions, bounded idiomatic patterns, missed simplification, reuse, dead
-code, implementation shortcuts, leftovers from earlier attempts, destructive
-paths, and architectural pattern conformance. Licensed under the MIT terms in
-`LICENSE.upstream`.
+rationale, steering, and `lead-judgment.md`), ask reviewers to exercise changed
+behavior with realistic entry points and workloads where feasible, separate
+exercised/measured results from inferred estimates and untested gaps, and return
+a separate lane readiness score with what evidence would change it.
+Reproductions must use realistic entry points and plausible domain inputs rather
+than contrived or out-of-domain values. The skill organizes the rubric into five
+review lanes (`correctness`, `quality`, `security`, `design`, `performance`),
+covering regressions, bounded idiomatic patterns, missed simplification, reuse,
+dead code, implementation shortcuts, leftovers from earlier attempts,
+destructive paths, architectural pattern conformance, and lifecycle-wide
+performance measurement across representative workloads. Licensed under the MIT
+terms in `LICENSE.upstream`.

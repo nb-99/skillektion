@@ -49,12 +49,17 @@ author's design rationale, excuses, reassurances, or steering about where bugs
 are or are not, and do not pass `lead-judgment.md` to reviewers.
 
 Reviewer prompts must state the objective, boundaries, allowed checks, and
-expected report. Keep tracked and untracked repository files unchanged. Reviewers
-may inspect code and run check-only commands, including in temporary tool
-environments such as `nix-shell -p`. For throwaway scripts and fixtures, create
-a private scratch directory (for example, under `$TMPDIR/opencode/`). Remove
-that directory before submitting the report. Checks must leave the repository
-and external systems unchanged.
+expected report. Instruct each reviewer to review only its assigned lane and to
+exercise the changed behavior through a realistic caller, entry point, or
+operational input with bounded, read-only checks where feasible, rather than
+stopping after reading the diff. When a check would be unsafe, destructive, or
+impractical (for example, documentation-only diffs or unavailable external
+systems), reviewers may skip it and explain why. Keep tracked and untracked
+repository files unchanged. Reviewers may inspect code and run check-only
+commands, including in temporary tool environments such as `nix-shell -p`. For
+throwaway scripts and fixtures, create a private scratch directory (for example,
+under `$TMPDIR/opencode/`). Remove that directory before submitting the report.
+Checks must leave the repository and external systems unchanged.
 
 Apply the run-proven standard: a finding survives only when a run backs it.
 Require every claimed failure to be practically reachable through a realistic
@@ -62,20 +67,27 @@ caller, entry point, or operational input within the system's domain. When
 writing a reproduction, drive a realistic entry point with plausible domain
 inputs rather than calling an internal helper directly or feeding contrived,
 out-of-domain values that real workloads will not produce (unless the
-specification, public contract, or threat model explicitly covers them). Tell
-reviewers not to spend effort probing unrealistic or implausible scenarios.
+specification, public contract, or threat model explicitly covers them). Focus
+effort on realistic workloads and domain inputs.
+
+Every reviewer report must separate three sections regardless of whether it
+raises findings: what it **exercised and measured**, what it **inferred**
+without a run, and what remains **untested** (with the reason). Each reviewer
+also returns a **lane readiness score out of 10** and states **what evidence
+would change it**; keep this score separate from verified findings so it serves
+as a calibration signal for untested risk rather than a finding or verdict. No
+findings is a valid result.
 
 For each finding, report the exact, self-contained command you ran, its output,
 and the expected output. If the command needs scratch files, include the setup
 in the command so each run recreates its scripts and fixtures in a fresh
-directory. Report findings without a run (style, naming, structure, and risks
-that need a future change to matter) as lead-judgment observations. No findings
-is a valid result; reviewers with no findings still state residual test risk.
-Reviewers must return findings with severity, location, reachable impact,
-evidence, the proving command and its output, and a minimal fix direction. Use
-**high** for release-blocking or materially unsafe behavior, **medium** for
-reachable defects or significant missing requirements, and **low** for bounded
-risks or maintainability problems with concrete impact.
+directory. Report findings without a run (style, naming, structure, inferred
+cost risks, and issues that need a future change to matter) as lead-judgment
+observations. Reviewers must return findings with severity, location, reachable
+impact, evidence, the proving command with actual and expected output, and a
+minimal fix direction. Use **high** for release-blocking or materially unsafe
+behavior, **medium** for reachable defects or significant missing requirements,
+and **low** for bounded risks or maintainability problems with concrete impact.
 
 ## 3. Verify Findings
 
@@ -98,7 +110,10 @@ After every reviewer returns:
    the specification, contract, or threat model explicitly covers them.
 5. Reject preference-only rewrites without concrete impact.
 6. Check repository conventions and known constraints before judging a pattern.
-7. Treat agreement as a signal, never proof.
+7. Keep lane readiness scores and inferred-only claims separate from verified
+   findings. Use a low score and what evidence would change it to check for
+   untested risk, never as a defect or automatic blocker.
+8. Treat agreement as a signal, never proof.
 
 ## 4. Lead Verdict
 
@@ -120,7 +135,9 @@ symptoms of one root cause or whether low-value issues escaped filtering.
 2. Lead observations: findings without a run, stated as judgment calls.
 3. Dropped findings, with the count and reason per reviewer pass.
 4. Open questions or assumptions.
-5. Testing gaps and residual risks.
+5. Testing gaps and residual risks, summarizing what remained untested and what
+   evidence reviewers said would raise confidence (keeping any lane readiness
+   scores separate from verdicts).
 6. Brief change summary only after findings.
 7. A compact agreement map showing corroborated and disputed findings when
    multiple passes ran.

@@ -93,5 +93,17 @@ Apply only the lanes relevant to the change.
 ## Performance
 
 - Identify changed hot paths, algorithmic growth, needless work, repeated I/O,
-  excessive allocations, fan-out, and unbounded work.
-- Require measurement or a traceable cost model for performance findings.
+  excessive allocations or retention, fan-out, and unbounded work.
+- Exercise the changed behavior on realistic synthetic workloads and measure it
+  where feasible. Use a traceable cost model only when measurement is unsafe or
+  impractical, explain why, and report it as inferred rather than measured.
+- Vary input scale, shape, and workload distribution to reflect real usage
+  rather than only minimal or uniform happy-path cases.
+- Observe behavior across the lifecycle phases relevant to the change
+  (initialization or cold start, active or overlapping in-flight work, steady
+  state, and teardown or cleanup, including cancellation and error paths), not
+  only before and after completion.
+- Measure both execution time and relevant resource consumption or retention
+  (such as live and peak memory, allocations, handles, connections, or I/O),
+  and verify that the measured operation produced the expected output rather
+  than timing a no-op, fallback, or error path.
