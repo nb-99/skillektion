@@ -36,8 +36,11 @@ protection, or delegating any of these. Harness approval prompts still apply.
    the base. When the user's request asks for a council or a multi-model
    review, load the `council` skill instead; it runs its own loop. After
    code-review, fix the **Act on** findings, prove the fixes, and review the
-   changes again, for at most three rounds. Record declined findings as
-   follow-ups.
+   changes again, for at most three rounds. Record a follow-up only for a
+   deferred finding that represents a credible future need worth tracking
+   outside this PR/MR (for example, a real `Consider` trade-off with a concrete
+   trigger or benefit); skip dismissed, out-of-scope, unreachable, and
+   preference-only items.
 4. **Open a draft.** Load the `watch-pr-mr` skill; its host reference has the
    commands for auto-merge, review requests, and marking ready. If a PR/MR
    already exists for the branch, read it with `pr-mr-watch snapshot` and turn
@@ -145,5 +148,6 @@ If someone else merged it, report that instead. Then report one outcome:
 
 Report the PR/MR link, the final head, the outcome, your proof, the review
 outcome from code-review or council and from review bots, the decisions you
-made for the user, declined findings as follow-ups, and remaining risks. State
+made for the user, what you declined and why, any credible follow-ups worth
+tracking separately (naming the trigger or benefit), and remaining risks. State
 that the PR/MR is still open and unmerged.

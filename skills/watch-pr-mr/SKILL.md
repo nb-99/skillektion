@@ -73,27 +73,77 @@ clear, and report it as a blocker.
 ## Act on events
 
 - Act only on checks and comments newer than the latest push.
-- Verify every finding against the source before you change code. Fix real
-  findings and failures in the intended case, preferring the fix that deletes
-  or narrows code. Prove each fix before you push it.
-- Keep the PR/MR at the size its goal needs. Review loops grow a change one
-  cheap fix at a time. Decline unneeded tests, guards for edge cases that do
-  not matter, extra compatibility, and small performance costs with a written
-  reason, and list them as follow-ups.
 - Tell repository failures from infrastructure flakes. Rerun a failed job only
   when the task covers it; otherwise report the flake.
-- Answer every finding you fix or dismiss with the `leaving-pr-mr-comments`
-  skill, in its thread when it has one. Resolve the thread after the reply
-  posts, where the host allows it.
+- Answer every finding you fix or decline with the `leaving-pr-mr-comments`
+  skill, in its thread when it has one:
+  - Prefix replies for fixed findings with `Fixed:`. Keep the reply short when
+    the fix is straightforward, and add detail only when the fix was
+    non-obvious or changed a different path.
+  - Prefix replies for declined findings with `Won't fix:`, include evidence
+    explaining why the case is outside scope or not reachable, and create
+    follow-up work only for credible future needs.
+  - Close the thread with the host's resolve action after the reply posts,
+    where the host allows it (hosts have no separate "won't fix" state, so the
+    `Won't fix:` prefix records the disposition). Then keep watching required
+    checks and reviews.
 - When the branch is behind or conflicts, rebase it onto its base branch as
   the `git-working-agreement` skill describes. Push with `--force-with-lease`,
   to this task's own branch only, when the task authorizes pushing.
 - If an overlapping PR/MR makes this one obsolete, stop watching and ask the
   user before closing it.
 
+### Triage findings before editing
+
+Verify every finding against the source before changing code. A successful
+reproduction shows behavior, not that the product should support the case.
+Before editing, check four gates:
+
+- **Scope:** Does this case belong to the PR/MR's goal and the application's
+  intended responsibilities? Do not fix an observed hole the product does not
+  intend to cover, even when it reproduces cleanly.
+- **Reachability:** Which supported caller, entry point, or workload produces
+  the input? For a security finding, can an actor in the threat model
+  deliberately supply it? An unlikely accident can still be a realistic attack.
+- **Impact:** Which requirement, guarantee, or security invariant fails? A
+  severity label or synthetic reproduction alone does not justify a code change.
+- **Proportionality:** Can a smaller fix, an upstream guarantee, or a
+  documented scope boundary solve the problem with less complexity, runtime
+  cost, or disruption to ordinary users? Prefer deleting or narrowing code over
+  adding branches, guards, or extra compatibility.
+
+Fix findings that pass all four gates and failures in the intended case, and
+prove each fix before pushing. Decline findings that fail the gates, unneeded
+tests, and out-of-scope edge cases with evidence explaining why they fall
+outside scope.
+
+### Reassess scope after two automated rounds
+
+After two consecutive automated review rounds that required implementation
+changes, pause before making another round of edits:
+
+1. Compare the full diff against the PR/MR's original goal.
+2. Check production diff growth separately from test growth.
+3. Look for a shared cause behind repeated findings rather than patching each
+   symptom separately.
+4. Exercise an ordinary control case to confirm normal users still succeed.
+5. Prefer removing an unnecessary responsibility over adding another exception.
+
+This checkpoint reassesses scope; it is not a cap on fixes. Genuine, reachable
+regressions still get fixed and verified.
+
+*Example:* Round 1 fixes a reachable parser failure on supported tool output.
+Round 2 adds another format heuristic after a bot flags a second variant. Round
+3 raises both a synthetic malformed-input case and a real regression where
+ordinary source code gets blocked. At the checkpoint, comparing the full diff
+against the goal and running an ordinary source file exposes the over-broad
+heuristic: remove the extra heuristic, decline the synthetic case with
+`Won't fix:` and evidence that no supported caller produces it, and fix and
+verify the regression on ordinary input.
+
 ## Stop
 
 Stop when `wait` exits 0 for the condition you need, or when the calling
 skill's gate passes. Merge only when the user explicitly asked for it. Report
 the PR/MR link, the gate verdict, what you fixed, what you declined and why,
-and what still waits on others.
+any credible follow-ups, and what still waits on others.
