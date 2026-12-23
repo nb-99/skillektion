@@ -18,18 +18,19 @@ It changes the following:
   `allow_implicit_invocation: false`) so casual uses of "catch up" do not
   trigger pre-authorized external writes.
 - Structures bounded authorization and explicit exclusions in a `Permissions`
-  section consistent with `drive-to-ready`, specifying
-  `--force-with-lease=<branch>:<pre-rebase-remote-sha>`, forbidding automatic
-  merges, default-branch pushes, and discarding dirty edits, and keeping harness
-  approval prompts active.
+  section consistent with `drive-to-ready`, specifying an explicit refspec push
+  with `--force-with-lease=refs/heads/<branch>:<pre-rebase-remote-sha>`,
+  forbidding automatic merges, default-branch pushes, and discarding dirty
+  edits, and keeping harness approval prompts active.
 - Extends host support from GitHub to GitLab and Forgejo (`gh`, `glab-cli`,
   `forgejo-cli`), reads live PR/MR state with `watch-pr-mr`'s
   `pr-mr-watch snapshot`, follows `git-working-agreement` for rebasing, and
   replaces `leaving-pr-comments` with `leaving-pr-mr-comments`.
 - Skips redundant closes when this thread's PR/MR was already merged or closed,
-  skips no-op rebases when already up to date, removes disposable worktrees
-  created during modernization, and stops before pushing if focused checks fail
-  or if auto-merge, a merge queue, or a merge train is active on the PR/MR.
+  skips no-op rebases when already up to date, stops when local and remote
+  histories have diverged, removes disposable worktrees created during
+  modernization, and stops before pushing if focused checks fail or if
+  `pr-mr-watch snapshot` reports `auto_merge` as `true`.
 - Removes the T3 Code tools `unwatch_pull_request` and `t3_thread_organize`
   (`settle`), listing `pr-mr-watch` under handle-based process cleanup and
   ending **DROP** with a receipt or failure report.
