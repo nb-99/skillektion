@@ -1,0 +1,6 @@
+interface:
+  display_name: "Catch Up"
+  short_description: "Drop obsolete work or rebase and summarize a stale thread"
+  default_prompt: "Use $catch-up to check if this thread's work still matters, drop it if obsolete, or rebase and summarize it."
+policy:
+  allow_implicit_invocation: false
