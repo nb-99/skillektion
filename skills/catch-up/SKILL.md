@@ -1,6 +1,6 @@
 ---
 name: catch-up
-description: Check whether an older thread's work still matters, drop and clean up obsolete work, or rebase and summarize what remains.
+description: Use when the user asks to "catch up" or "catch me up" on an older thread, branch, or PR/MR.
 disable-model-invocation: true
 ---
 
@@ -17,7 +17,7 @@ This request grants, for this task only, permission to:
 - post the close reason on this thread's PR/MR and the handoff comment on a
   teammate's superseding PR/MR;
 - rebase this thread's feature branch onto its latest base branch and push it
-  with `--force-with-lease=<branch>:<pre-rebase-remote-sha>`;
+  with `--force-with-lease=refs/heads/<branch>:<pre-rebase-remote-sha>`;
 - stop processes and remove temporary resources started by this task, strictly
   by recorded handle.
 
@@ -84,18 +84,21 @@ when dropping is a borderline call.
    - If the goal still holds but the implementation no longer fits, stop before
      pushing and note the smallest credible rework in the summary.
    - When the branch has an open PR/MR and is behind its base:
-     - Check `pr-mr-watch snapshot` for active auto-merge, a merge queue, or a
-       merge train. If automatic merging is active, stop before pushing and
-       flag it in the summary so pushing does not trigger an unintended merge.
-     - Rebase onto the freshly fetched base (starting from the remote branch tip
-       if it is ahead of local; use a disposable worktree when the active
-       worktree has uncommitted user edits, and remove that disposable worktree
-       when done).
+     - If `pr-mr-watch snapshot` reports `auto_merge` as `true`, stop before
+       pushing and flag it in the summary so pushing does not trigger an
+       unintended merge.
+     - Check branch ancestry against the remote tip: start from the remote tip
+       when it is ahead of local; if local and remote histories have diverged,
+       stop before rebasing or pushing and report both tips in the summary.
+     - Rebase onto the freshly fetched base (use a disposable worktree when the
+       active worktree has uncommitted user edits, and remove that disposable
+       worktree when done).
      - Verify intent with `git range-diff` and run focused repository checks
        for the touched area. If checks fail, stop before pushing and report the
        failure.
-     - Push with `git push --force-with-lease=<branch>:<pre-rebase-remote-sha>`.
-   - When no PR/MR exists yet, rebase a clean local branch onto the latest base
+     - Push to the verified PR/MR head remote with
+       `git push --force-with-lease=refs/heads/<branch>:<pre-rebase-remote-sha> <remote> HEAD:refs/heads/<branch>`.
+   - When no PR/MR is open, rebase a clean local branch onto the latest base
      when behind and run focused checks; leave uncommitted user edits
      untouched and do not push.
 2. **Summarize (ELI5):** Summarize in plain English so the user can scan it in
