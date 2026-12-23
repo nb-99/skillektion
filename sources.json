@@ -23,6 +23,17 @@
         "path": "pstack/LICENSE"
       }
     },
+    "catch-up": {
+      "mode": "adapted",
+      "repository": "https://github.com/t3dotgg/tstack",
+      "revision": "b4260d887cf22bd26617cdf86847138577d46414",
+      "path": "skills/catch-up",
+      "notes": "Makes the skill manual-only; structures bounded authorization and exclusions in a Permissions section matching drive-to-ready; extends GitHub-only steps to GitLab and Forgejo with watch-pr-mr snapshots, leaving-pr-mr-comments, and git-working-agreement; stops before pushing when checks fail or automatic merging is active and cleans up disposable worktrees; and removes T3 Code tools (unwatch_pull_request and t3_thread_organize).",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE"
+      }
+    },
     "code-review": {
       "mode": "adapted",
       "repository": "https://github.com/cursor/plugins",
