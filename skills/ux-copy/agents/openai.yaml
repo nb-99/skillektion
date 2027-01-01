@@ -1,0 +1,4 @@
+interface:
+  display_name: "UX Copy"
+  short_description: "Write and review clear UI microcopy, errors, and CTAs"
+  default_prompt: "Use $ux-copy to write or review the interface copy for this screen or flow."
