@@ -2,11 +2,13 @@
   "name": "skillektion",
   "version": "0.1.0",
   "private": true,
-  "description": "A curated collection of portable agent skills",
+  "description": "A curated collection of portable agent skills, rules, agents, hooks, and public MCP definitions",
   "type": "module",
   "scripts": {
     "sync": "node scripts/sync.mjs",
     "sync:check": "node scripts/sync.mjs --check",
+    "targets": "node scripts/build-targets.mjs",
+    "targets:check": "node scripts/build-targets.mjs --check",
     "upstream:diff": "node scripts/upstream-diff.mjs",
     "test": "node --test"
   },

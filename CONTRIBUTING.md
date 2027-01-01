@@ -1,6 +1,8 @@
 # Contributing
 
-Keep `skills/` as the installable source of truth.
+Keep `skills/` as the installable source of truth for skills, and keep
+`rules/agent-rules.md`, `src/agents/`, `hooks/`, `plugins/`, and
+`mcp/catalog.json` as the canonical sources for portable agent configuration.
 
 ## Owned skills
 
@@ -25,4 +27,15 @@ The names `agent-memory` and `nix-home-manager-expert` are reserved for
 host-generated or repository-local configuration and must not be added to this
 catalog.
 
-Run `npm test` and `npm run sync:check` before submitting changes.
+## Portable agent configuration
+
+Edit canonical sources under `rules/`, `src/agents/`, `hooks/`, `plugins/`, and
+`mcp/catalog.json`, then regenerate `targets/` and
+`.claude-plugin/marketplace.json` with `npm run targets`. Do not create a
+top-level `agents/` directory because Claude Code auto-discovers `agents/` at
+the plugin root.
+
+## Validation
+
+Run `npm test`, `npm run targets:check`, and `npm run sync:check` before
+submitting changes.
