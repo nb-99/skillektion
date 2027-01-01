@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accessibility Review"
+  short_description: "Run a WCAG 2.1 AA accessibility audit on a design or UI"
+  default_prompt: "Use $accessibility-review to audit this page or component against WCAG 2.1 AA."

@@ -1,6 +1,17 @@
 {
   "version": 1,
   "skills": {
+    "accessibility-review": {
+      "mode": "adapted",
+      "repository": "https://github.com/anthropics/knowledge-work-plugins",
+      "revision": "cda82fc853026cda5cfac488ea6d931cf5c89859",
+      "path": "design/skills/accessibility-review",
+      "notes": "Removes the Cowork CONNECTORS.md link, Claude slash-command syntax ($ARGUMENTS, @$1, argument-hint), and ~~category connector placeholders while preserving the WCAG 2.1 AA quick reference, testing approach, and structured audit report format.",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE"
+      }
+    },
     "architecture-review": {
       "mode": "adapted",
       "repository": "https://github.com/cursor/plugins",
@@ -69,6 +80,16 @@
     "creating-a-pr-mr": {
       "mode": "owned"
     },
+    "data-visualization": {
+      "mode": "mirror",
+      "repository": "https://github.com/anthropics/knowledge-work-plugins",
+      "revision": "cda82fc853026cda5cfac488ea6d931cf5c89859",
+      "path": "data/skills/data-visualization",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE"
+      }
+    },
     "diagram-design": {
       "mode": "mirror",
       "repository": "https://github.com/cathrynlavery/diagram-design",
@@ -112,6 +133,17 @@
       "license": {
         "spdx": "MIT",
         "path": "pstack/LICENSE"
+      }
+    },
+    "explore-data": {
+      "mode": "adapted",
+      "repository": "https://github.com/anthropics/knowledge-work-plugins",
+      "revision": "cda82fc853026cda5cfac488ea6d931cf5c89859",
+      "path": "data/skills/explore-data",
+      "notes": "Removes the Cowork CONNECTORS.md link and Claude slash-command usage wrapper (argument-hint and /explore-data heading/usage block) while preserving the profiling workflow, quality assessment framework, pattern discovery techniques, and schema documentation templates.",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE"
       }
     },
     "forgejo-cli": {
@@ -238,6 +270,26 @@
         "path": "pstack/LICENSE"
       }
     },
+    "sql-queries": {
+      "mode": "mirror",
+      "repository": "https://github.com/anthropics/knowledge-work-plugins",
+      "revision": "cda82fc853026cda5cfac488ea6d931cf5c89859",
+      "path": "data/skills/sql-queries",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE"
+      }
+    },
+    "statistical-analysis": {
+      "mode": "mirror",
+      "repository": "https://github.com/anthropics/knowledge-work-plugins",
+      "revision": "cda82fc853026cda5cfac488ea6d931cf5c89859",
+      "path": "data/skills/statistical-analysis",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE"
+      }
+    },
     "technical-writing": {
       "mode": "adapted",
       "repository": "https://github.com/cursor/plugins",
@@ -257,6 +309,17 @@
       "license": {
         "spdx": "MIT",
         "path": "pstack/LICENSE"
+      }
+    },
+    "ux-copy": {
+      "mode": "adapted",
+      "repository": "https://github.com/anthropics/knowledge-work-plugins",
+      "revision": "cda82fc853026cda5cfac488ea6d931cf5c89859",
+      "path": "design/skills/ux-copy",
+      "notes": "Removes the Cowork CONNECTORS.md link, Claude slash-command syntax ($ARGUMENTS and argument-hint), and ~~category connector placeholders while preserving the UX copy principles, interface patterns, voice-and-tone guidance, and review output format.",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE"
       }
     },
     "watch-pr-mr": {

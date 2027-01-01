@@ -1,0 +1,4 @@
+interface:
+  display_name: "Explore Data"
+  short_description: "Profile datasets for structure, quality, and patterns"
+  default_prompt: "Use $explore-data to profile this table or dataset file and highlight quality issues."
