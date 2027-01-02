@@ -20,9 +20,10 @@ in
   inherit catalog;
 
   # Returns a Home Manager `programs.mcp.servers` attrset for the public catalog.
-  # - `context7ApiKeyFile`: runtime string path (never a Nix path literal, which
-  #   would copy the secret into the world-readable Nix store) read at startup by
-  #   a wrapper around `context7Package` (defaulting to `pkgs.context7-mcp`).
+  # - `context7ApiKeyFile`: context-free runtime string path (never a Nix path
+  #   literal or `"${./...}"` interpolation, which copies the secret into the
+  #   world-readable Nix store) read at startup by a wrapper around
+  #   `context7Package` (defaulting to `pkgs.context7-mcp`).
   # - `context7Package`: optional package override; when set without a key file,
   #   uses that package directly instead of the catalog's `npx` command.
   publicServers =
@@ -32,8 +33,16 @@ in
       context7ApiKeyFile ? null,
       context7Package ? null,
     }:
-    assert lib.assertMsg (context7ApiKeyFile == null || builtins.isString context7ApiKeyFile)
-      "nix/mcp.nix: context7ApiKeyFile must be a string path, not a Nix path literal (path literals are copied into the world-readable Nix store)";
+    assert lib.assertMsg
+      (
+        context7ApiKeyFile == null
+        || (
+          builtins.isString context7ApiKeyFile
+          && !(builtins.hasContext context7ApiKeyFile)
+          && !(lib.hasPrefix builtins.storeDir context7ApiKeyFile)
+        )
+      )
+      "nix/mcp.nix: context7ApiKeyFile must be a context-free runtime string path outside the Nix store";
     let
       base = lib.mapAttrs fromCatalog catalog.servers;
       resolvedContext7Pkg = if context7Package != null then context7Package else pkgs.context7-mcp;

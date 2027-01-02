@@ -36,7 +36,24 @@ const API_VALUE_LONG_FLAGS = new Set([
 const API_DENIED_SHORT_FLAGS = new Set(["X", "f", "F", "w"]);
 const API_VALUE_SHORT_FLAGS = new Set(["H", "q", "p", "t"]);
 
-const UNQUOTED_FORBIDDEN = new Set([";", "&", "|", "<", ">", "(", ")", "`", "$", "\n", "\r"]);
+const UNQUOTED_FORBIDDEN = new Set([
+  ";",
+  "&",
+  "|",
+  "<",
+  ">",
+  "(",
+  ")",
+  "{",
+  "}",
+  "*",
+  "?",
+  "[",
+  "`",
+  "$",
+  "\n",
+  "\r",
+]);
 
 function getCommand(args) {
   if (typeof args === "string") {

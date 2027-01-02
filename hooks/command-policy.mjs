@@ -7,12 +7,19 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+// Matches balanced optional quotes around a literal subcommand or flag token.
+function q(literal) {
+  return `(?:${literal}|'${literal}'|"${literal}")`;
+}
+
 // Matches the start of a command segment under any mix of wrappers (env,
-// command, sudo, rtk, xargs, time, nice, exec, nohup, timeout), shell control
-// keywords (if, then, elif, else, do, !), inline assignments, sh -c /
-// nix-shell --run quoting, brace/subshell/backtick groups, or path prefix,
-// anywhere in a compound command.
-const CMD_PREFIX = String.raw`(?:^|[;&|(){}\x60])\s*(?:(?:(?:ba|z)?sh\s+(?:-\S+\s+)*|nix-shell\s+(?:[^;&|(){}\x60'"]*\s+)?(?:--run|--command)\s+)['"]\s*)?(?:(?:(?:env|command|sudo|rtk|xargs|time|nice|exec|nohup)(?:\s+-\S+)*|timeout(?:\s+-\S+)*\s+\S+|!|if|then|elif|else|do|[a-z_][a-z0-9_]*=\S+)\s+)*['"]?(?:[^;&|(){}'"\x60\s]*\/)?`;
+// command, sudo, rtk, xargs, time, nice, exec, nohup, timeout — including
+// common wrapper options that take a separate value), shell control keywords
+// (if, then, elif, else, do, !), inline assignments, sh -c / nix-shell --run
+// quoting, brace/subshell/backtick groups, or path prefix, anywhere in a
+// compound command.
+const WRAPPER_PREFIX = String.raw`(?:sudo(?:\s+(?:-[ugChprtU]\s+\S+|-\S+))*|env(?:\s+(?:-[uCS]\s+\S+|-\S+))*|xargs(?:\s+(?:-[ILnPdEs]\s+\S+|-\S+))*|nice(?:\s+(?:-n\s+\S+|-\S+))*|timeout(?:\s+(?:-[ks]\s+\S+|-\S+))*\s+\S+|(?:command|rtk|time|exec|nohup)(?:\s+-\S+)*|!|if|then|elif|else|do|[a-z_][a-z0-9_]*=\S+)`;
+const CMD_PREFIX = String.raw`(?:^|[;&|(){}\x60])\s*(?:(?:(?:ba|z)?sh\s+(?:-\S+\s+)*|nix-shell\s+(?:[^;&|(){}\x60'"]*\s+)?(?:--run|--command)\s+)['"]\s*)?(?:${WRAPPER_PREFIX}\s+)*['"]?(?:[^;&|(){}'"\x60\s]*\/)?`;
 
 // Leading global flags accepted before a Terraform/OpenTofu/Terragrunt
 // subcommand without matching unrelated subcommands such as `plan` or `apply`.
@@ -22,62 +29,81 @@ function cmdPattern(binary, rest) {
   return new RegExp(`${CMD_PREFIX}${binary}['"]?${rest}`, "im");
 }
 
+const END = String.raw`(?=$|[\s;&|()'"\x60])`;
+
 const HARD_DENY_RULES = [
   {
-    pattern: cmdPattern("aws", String.raw`(?:\s+[^;&|()\s]+)*\s+eks(?:\s+[^;&|()\s]+)*\s+get-token\b`),
+    pattern: cmdPattern(
+      "aws",
+      String.raw`(?:\s+[^;&|()\s]+)*\s+${q("eks")}(?:\s+[^;&|()\s]+)*\s+${q("get-token")}${END}`,
+    ),
     message: "AWS EKS token retrieval is blocked by agent command policy",
   },
   {
     pattern: cmdPattern(
       "gh",
-      String.raw`(?:\s+[^;&|()\s]+)*\s+auth(?:\s+[^;&|()\s]+)*\s+(?:token\b|status(?:\s+[^;&|()\s]+)*\s+(?:--show-token(?:=true)?\b|-[a-zA-Z]*t\b))`,
+      String.raw`(?:\s+[^;&|()\s]+)*\s+${q("auth")}(?:\s+[^;&|()\s]+)*\s+(?:${q("token")}|${q("status")}(?:\s+[^;&|()\s]+)*\s+(?:${q("--show-token(?:=true)?")}|${q("-[a-zA-Z]*t")}))${END}`,
     ),
     message: "GitHub CLI token printing is blocked by agent command policy",
   },
   {
     pattern: cmdPattern(
       "glab",
-      String.raw`(?:\s+[^;&|()\s]+)*\s+auth(?:\s+[^;&|()\s]+)*\s+status(?:\s+[^;&|()\s]+)*\s+(?:--show-token(?:=true)?\b|-[a-zA-Z]*t\b)`,
+      String.raw`(?:\s+[^;&|()\s]+)*\s+${q("auth")}(?:\s+[^;&|()\s]+)*\s+${q("status")}(?:\s+[^;&|()\s]+)*\s+(?:${q("--show-token(?:=true)?")}|${q("-[a-zA-Z]*t")})${END}`,
     ),
     message: "GitLab CLI token printing is blocked by agent command policy",
   },
   {
     pattern: cmdPattern(
       "(?:kubectl|k)",
-      String.raw`(?:\s+[^;&|()\s]+)*\s+config(?:\s+[^;&|()\s]+)*\s+view(?:\s+[^;&|()\s]+)*\s+--raw(?:=true)?\b`,
+      String.raw`(?:\s+[^;&|()\s]+)*\s+${q("config")}(?:\s+[^;&|()\s]+)*\s+${q("view")}(?:\s+[^;&|()\s]+)*\s+${q("--raw(?:=true)?")}${END}`,
     ),
     message: "Raw kubeconfig printing is blocked by agent command policy",
   },
   {
-    pattern: cmdPattern("security", String.raw`(?:\s+[^;&|()\s]+)*\s+find-(?:generic|internet)-password\b`),
+    pattern: cmdPattern(
+      "security",
+      String.raw`(?:\s+[^;&|()\s]+)*\s+${q("find-(?:generic|internet)-password")}${END}`,
+    ),
     message: "macOS Keychain password retrieval is blocked by agent command policy",
   },
   {
-    pattern: cmdPattern("sops", String.raw`(?:\s+[^;&|()\s]+)*\s+(?:--decrypt\b|decrypt\b|-[a-zA-Z]*d\b)`),
+    pattern: cmdPattern(
+      "sops",
+      String.raw`(?:\s+[^;&|()\s]+)*\s+(?:${q("--decrypt")}|${q("decrypt")}|${q("-[a-zA-Z]*d")})${END}`,
+    ),
     message: "SOPS decryption to output is blocked by agent command policy",
   },
   {
     pattern: cmdPattern(
       "(?:terraform|tofu|terragrunt)",
-      `${TF_GLOBAL_FLAGS}${String.raw`\s+(?:show(?:\s+[^;&|()\s]+)*\s+--?json(?:=true)?\b|state(?:\s+[^;&|()\s]+)*\s+pull\b|output\b)`}`,
+      `${TF_GLOBAL_FLAGS}${String.raw`\s+(?:${q("show")}(?:\s+[^;&|()\s]+)*\s+${q("--?json(?:=true)?")}|${q("state")}(?:\s+[^;&|()\s]+)*\s+${q("pull")}|${q("output")})${END}`}`,
     ),
     message: "Terraform/OpenTofu/Terragrunt state, output, and JSON show commands are blocked by agent command policy",
   },
   {
-    pattern: cmdPattern("ansible-vault", String.raw`(?:\s+[^;&|()\s]+)*\s+(?:view|decrypt|edit)\b`),
+    pattern: cmdPattern(
+      "ansible-vault",
+      String.raw`(?:\s+[^;&|()\s]+)*\s+(?:${q("view")}|${q("decrypt")}|${q("edit")})${END}`,
+    ),
     message: "Ansible Vault secret viewing, editing, and decryption are blocked by agent command policy",
   },
 ];
 
 // `kubectl get secret(s)` with an output format that prints secret values,
-// matching both `get secret(s)[/<name>] ... -o <fmt>` and `-o <fmt> ... get
-// secret(s)` as well as standalone `--template`. Formats that carry no values
-// (default table, `-o name`, `-o wide`) do not match.
-const KUBECTL_SECRET_VALUE_FORMAT = String.raw`(?:(?:--output(?:=|\s+)|-o(?:=|\s*)?)['"]?(?:yaml|json|jsonpath(?:-file)?|go-template(?:-file)?|template(?:-file)?|custom-columns(?:-file)?)\b|--template(?:=|\s+))`;
+// matching all three flag/resource orderings (`get ... secret ... -o <fmt>`,
+// `-o <fmt> ... get ... secret`, and `get ... -o <fmt> ... secret`), standalone
+// `--template`, comma-separated resource lists (`secret,configmap`), and simply
+// quoted tokens. Formats that carry no values (default table, `-o name`,
+// `-o wide`) do not match.
+const KUBECTL_SECRET_RESOURCE = String.raw`['"]?(?:[^;&|(){}'"\s]*,)?secrets?(?:,[^;&|(){}'"\s]*|\/[^;&|(){}'"\s]+)?['"]?${END}`;
+const KUBECTL_VALUE_FMTS = String.raw`(?:yaml|json|jsonpath(?:-file)?|go-template(?:-file)?|template(?:-file)?|custom-columns(?:-file)?)`;
+const KUBECTL_SECRET_VALUE_FORMAT = String.raw`(?:(?:${q("--output")}|${q("-o")})\s+['"]?${KUBECTL_VALUE_FMTS}|['"]?(?:--output=|-o=?)${KUBECTL_VALUE_FMTS}|['"]?--template(?:=|\s+))`;
 const KUBECTL_SECRET_VALUE = new RegExp(
   [
-    `${CMD_PREFIX}(?:kubectl|k)['"]?(?:\\s+[^;&|()\\s]+)*\\s+get(?:\\s+[^;&|()\\s]+)*\\s+secrets?(?:\\/[^;&|()\\s]+)?(?:\\s+[^;&|()\\s]+)*\\s+${KUBECTL_SECRET_VALUE_FORMAT}`,
-    `${CMD_PREFIX}(?:kubectl|k)['"]?(?:\\s+[^;&|()\\s]+)*\\s+${KUBECTL_SECRET_VALUE_FORMAT}(?:\\s+[^;&|()\\s]+)*\\s+get(?:\\s+[^;&|()\\s]+)*\\s+secrets?(?:\\/[^;&|()\\s]+)?\\b`,
+    `${CMD_PREFIX}(?:kubectl|k)['"]?(?:\\s+[^;&|()\\s]+)*\\s+${q("get")}(?:\\s+[^;&|()\\s]+)*\\s+${KUBECTL_SECRET_RESOURCE}(?:\\s+[^;&|()\\s]+)*\\s+${KUBECTL_SECRET_VALUE_FORMAT}`,
+    `${CMD_PREFIX}(?:kubectl|k)['"]?(?:\\s+[^;&|()\\s]+)*\\s+${KUBECTL_SECRET_VALUE_FORMAT}(?:\\s+[^;&|()\\s]+)*\\s+${q("get")}(?:\\s+[^;&|()\\s]+)*\\s+${KUBECTL_SECRET_RESOURCE}`,
+    `${CMD_PREFIX}(?:kubectl|k)['"]?(?:\\s+[^;&|()\\s]+)*\\s+${q("get")}(?:\\s+[^;&|()\\s]+)*\\s+${KUBECTL_SECRET_VALUE_FORMAT}(?:\\s+[^;&|()\\s]+)*\\s+${KUBECTL_SECRET_RESOURCE}`,
   ].join("|"),
   "im",
 );
@@ -151,6 +177,15 @@ const INTERMEDIATE_LEAK_BINARIES = new Set([
   "wl-copy",
 ]);
 
+// Short options that consume a separate following argument token per wrapper.
+const WRAPPER_VALUE_FLAGS = {
+  sudo: new Set(["-u", "-g", "-C", "-h", "-p", "-r", "-t", "-U"]),
+  env: new Set(["-u", "-C", "-S"]),
+  xargs: new Set(["-I", "-L", "-n", "-P", "-d", "-E", "-s"]),
+  nice: new Set(["-n"]),
+  timeout: new Set(["-k", "-s"]),
+};
+
 const LEADING_WRAPPERS = new Set([
   "env",
   "command",
@@ -177,7 +212,8 @@ function getCommand(args) {
 }
 
 // Returns the basename of the effective binary invoked by a single pipeline
-// stage, skipping inline env assignments and transparent wrappers.
+// stage, skipping inline env assignments and transparent wrappers (including
+// wrapper flags that take a separate value token).
 function stageBinary(stage) {
   const tokens = stage.trim().match(/(?:'[^']*'|"[^"]*"|\S+)/g);
   if (!tokens) return undefined;
@@ -187,13 +223,21 @@ function stageBinary(stage) {
     if (!raw) continue;
     if (/^[a-zA-Z_][a-zA-Z0-9_]*=/.test(raw)) continue;
     const base = raw.split("/").pop()?.toLowerCase() ?? "";
-    if (base === "timeout") {
-      while (i + 1 < tokens.length && tokens[i + 1].startsWith("-")) i++;
-      if (i + 1 < tokens.length) i++;
-      continue;
-    }
-    if (LEADING_WRAPPERS.has(base)) {
-      while (i + 1 < tokens.length && tokens[i + 1].startsWith("-")) i++;
+    if (base === "timeout" || LEADING_WRAPPERS.has(base)) {
+      const valueFlags = WRAPPER_VALUE_FLAGS[base];
+      while (i + 1 < tokens.length) {
+        const next = tokens[i + 1].replace(/^['"]|['"]$/g, "");
+        if (next === "--") {
+          i++;
+          break;
+        }
+        if (!next.startsWith("-")) break;
+        i++;
+        if (valueFlags?.has(next) && i + 1 < tokens.length) {
+          i++;
+        }
+      }
+      if (base === "timeout" && i + 1 < tokens.length) i++;
       continue;
     }
     return base;
@@ -319,7 +363,11 @@ function stripSubstitutions(input) {
       out += "SUBST";
       continue;
     }
-    if (ch === "'" || ch === '"') quote = quote === ch ? null : ch;
+    if (quote === '"') {
+      if (ch === '"') quote = null;
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+    }
     out += ch;
   }
   return { stripped: out, bodies };
@@ -432,7 +480,13 @@ function main() {
     }
 
     const tool = rawTool.toLowerCase();
-    if (tool === "bash" || tool === "shell" || tool === "run_in_terminal" || tool === "runterminalcommand") {
+    if (
+      tool === "bash" ||
+      tool === "shell" ||
+      tool === "powershell" ||
+      tool === "run_in_terminal" ||
+      tool === "runterminalcommand"
+    ) {
       const command = getCommand(payload.tool_input ?? payload.toolArgs);
       if (!command) throw new Error("Command policy received no shell command");
       enforcePolicy(command);

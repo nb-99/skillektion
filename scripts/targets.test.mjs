@@ -74,6 +74,10 @@ test("generated OpenCode targets are host-neutral and include baseline read-only
     agents["scout-agent"].permissions.some((p) => p.action === "shell" && p.resource === "*" && p.effect === "deny"),
     "scout-agent must deny unrestricted shell access by default",
   );
+  assert.ok(
+    agents["scout-agent"].permissions.some((p) => p.action === "shell" && p.resource === "*gh api * -i*" && p.effect === "deny"),
+    "scout-agent must block bundled -i short flags on gh api",
+  );
 });
 
 test(".claude-plugin/marketplace.json satisfies Claude Code plugin invariants", async () => {
@@ -142,6 +146,20 @@ test("nix/agents.nix and nix/mcp.nix match generated targets and reject Nix path
           context7ApiKeyFile = ${path.join(root, "package.json")};
         }
       )).success;
+      contextSecretRejected = !(builtins.tryEval (
+        mcp.publicServers {
+          inherit lib;
+          pkgs = nixpkgs;
+          context7ApiKeyFile = "\${${path.join(root, "package.json")}}";
+        }
+      )).success;
+      storeSecretRejected = !(builtins.tryEval (
+        mcp.publicServers {
+          inherit lib;
+          pkgs = nixpkgs;
+          context7ApiKeyFile = "\${builtins.storeDir}/fake-secret";
+        }
+      )).success;
       pkgOnly = mcp.publicServers {
         inherit lib;
         pkgs = nixpkgs;
@@ -151,7 +169,7 @@ test("nix/agents.nix and nix/mcp.nix match generated targets and reject Nix path
       opencode = agents.opencode {};
       copilot = agents.copilot { pkgs = stubPkgs; };
       claudeCode = agents.claudeCode { pkgs = stubPkgs; mcpPrefix = "mcp__"; };
-      inherit pathSecretRejected;
+      inherit pathSecretRejected contextSecretRejected storeSecretRejected;
       pkgOnlyCommand = pkgOnly.context7.command;
     }
   `;
@@ -180,5 +198,7 @@ test("nix/agents.nix and nix/mcp.nix match generated targets and reject Nix path
   }
 
   assert.equal(out.pathSecretRejected, true, "nix/mcp.nix must reject Nix path literals for context7ApiKeyFile");
+  assert.equal(out.contextSecretRejected, true, "nix/mcp.nix must reject store-context interpolated paths for context7ApiKeyFile");
+  assert.equal(out.storeSecretRejected, true, "nix/mcp.nix must reject explicit /nix/store paths for context7ApiKeyFile");
   assert.equal(out.pkgOnlyCommand, "/nix/store/fake-c7/bin/c7", "nix/mcp.nix must honor context7Package even without context7ApiKeyFile");
 });

@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -9,7 +7,6 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const commandPolicy = path.join(root, "hooks", "command-policy.mjs");
 const scoutGhGuard = path.join(root, "hooks", "scout-gh-guard.mjs");
-const agentMemoryGuard = path.join(root, "hooks", "agent-memory-guard.sh");
 
 function runNodeHook(script, payload) {
   const input = typeof payload === "string" ? payload : JSON.stringify(payload);
@@ -31,6 +28,18 @@ test("command-policy hook enforces credential and secret rules", () => {
     [block, "bash", "aws --profile x eks get-token --cluster-name prod"],
     [block, "run_in_terminal", "AWS_PROFILE=x aws eks get-token --cluster-name prod"],
     [block, "Bash", "kubectl get pods; sudo aws eks get-token --cluster-name prod"],
+    [block, "Bash", "sudo -u root aws eks get-token --cluster-name prod"],
+    [block, "Bash", "sudo -u root gh auth token"],
+    [block, "Bash", "env -u FOO gh auth token"],
+    [block, "Bash", "nice -n 10 gh auth token"],
+    [block, "Bash", "timeout -k 5 10 gh auth token"],
+    [block, "Bash", "gh auth 'token'"],
+    [block, "Bash", 'gh auth "token"'],
+    [block, "Bash", "kubectl config view '--raw'"],
+    [block, "Bash", "sops '-d' secrets.enc.yaml"],
+    [block, "Bash", "terraform 'output' db_password"],
+    [block, "powershell", "gh auth token"],
+    [block, "PowerShell", "aws eks get-token --cluster-name prod"],
     [block, "Bash", "/usr/local/bin/aws eks get-token --cluster-name prod | jq ."],
     [block, "Bash", "sh -c 'aws eks get-token --cluster-name prod'"],
     [block, "Bash", "env AWS_REGION=eu-central-1 rtk aws eks get-token --cluster-name prod"],
@@ -111,14 +120,21 @@ test("command-policy hook enforces credential and secret rules", () => {
     [block, "Bash", "kubectl get secret my-sec -ojson"],
     [block, "Bash", "kubectl get secret/my-sec -o yaml"],
     [block, "Bash", "kubectl -n prod -o yaml get secret my-sec"],
+    [block, "Bash", "kubectl get -o yaml secret my-sec"],
+    [block, "Bash", "kubectl get secret,configmap my-sec -o yaml"],
+    [block, "Bash", "kubectl get configmap,secrets my-sec -o json"],
+    [block, "Bash", "kubectl get 'secret' my-sec '-o' 'yaml'"],
     [block, "Bash", "kubectl get secret my-sec --template='{{.data.pw}}' | base64 -d"],
     [block, "Bash", "kubectl get secret my-sec -o json | jq -r .data.pw | base64 -d"],
     [block, "Bash", "kubectl get secret my-sec -o jsonpath='{.data.pw}' | base64 -d"],
     [block, "Bash", "kubectl get secret my-sec -o yaml | sort"],
+    [block, "Bash", "kubectl get secret my-sec -o yaml | sudo -u root cat"],
     [block, "Bash", "(kubectl get secret my-sec -o yaml)"],
     [block, "Bash", "{ kubectl get secret my-sec -o yaml; }"],
     [block, "Bash", "kubectl get secret my-sec -o jsonpath='{.data.pw}' | base64 -d | tee /tmp/pw | docker login ghcr.io -u user --password-stdin"],
+    [block, "Bash", "kubectl get secret my-sec -o jsonpath='{.data.pw}' | base64 -d | sudo -u root tee /tmp/pw | docker login ghcr.io -u user --password-stdin"],
     [block, "Bash", "docker login ghcr.io -u user -p \"$(kubectl get secret my-sec -o jsonpath='{.data.pw}' | tee /tmp/pw)\""],
+    [block, "Bash", "docker login ghcr.io -u user -p \"it's$(kubectl get secret my-sec -o jsonpath='{.data.pw}' | tee /tmp/pw)\""],
     [block, "Bash", "kubectl get secret my-sec --output=go-template='{{.data.pw}}'"],
     [block, "Bash", "kubectl get secret my-sec -o jsonpath='{.data.pw}' > /tmp/pw"],
     [block, "Bash", "echo \"$(kubectl get secret my-sec -o jsonpath='{.data.pw}' | base64 -d)\""],
@@ -196,6 +212,10 @@ test("scout-gh-guard hook allows only read-only gh commands", () => {
     [block, "Bash", 'gh repo view "$(whoami)/repo"'],
     [block, "Bash", "gh repo view `whoami`/repo"],
     [block, "Bash", "gh repo view owner/repo\nid"],
+    [block, "Bash", "gh api repos/o/r/issues {--method=POST,}"],
+    [block, "Bash", "gh api repos/o/r/issues *"],
+    [block, "Bash", "gh api repos/o/r/issues ?"],
+    [block, "Bash", "gh api repos/o/r/issues [a]"],
 
     // Mutating, workspace-writing, browser, credential gh commands
     [block, "Bash", "gh auth token"],
@@ -242,136 +262,5 @@ test("scout-gh-guard hook allows only read-only gh commands", () => {
   for (const payload of [{}, "not json"]) {
     const res = runNodeHook(scoutGhGuard, payload);
     assert.equal(res.status, block);
-  }
-});
-
-test("agent-memory-guard fails closed when GNU realpath is unavailable", (t) => {
-  const jqPath = spawnSync("which", ["jq"], { encoding: "utf8" }).stdout.trim();
-  const bashPath = spawnSync("which", ["bash"], { encoding: "utf8" }).stdout.trim();
-  if (!jqPath || !bashPath) {
-    t.skip("requires jq and bash on PATH");
-    return;
-  }
-
-  const fakeBin = mkdtempSync(path.join(os.tmpdir(), "skillektion-guard-nogrealpath-"));
-  try {
-    // Provide only jq, basic POSIX helpers, and a BSD-like realpath that rejects -m.
-    symlinkSync(jqPath, path.join(fakeBin, "jq"));
-    for (const tool of ["basename", "tr", "cat", "uname"]) {
-      const resolved = spawnSync("which", [tool], { encoding: "utf8" }).stdout.trim();
-      if (resolved) symlinkSync(resolved, path.join(fakeBin, tool));
-    }
-    const fakeRealpath = path.join(fakeBin, "realpath");
-    writeFileSync(fakeRealpath, "#!/bin/sh\necho 'realpath: illegal option -- m' >&2\nexit 1\n");
-    chmodSync(fakeRealpath, 0o755);
-
-    const env = {
-      PATH: fakeBin,
-      AGENT_VAULT_ROOT: "/vault-test/vault",
-      AGENT_MEMORY_ROOT: "/vault-test/vault/agent-memory",
-    };
-
-    const claudeRes = spawnSync(bashPath, [agentMemoryGuard], {
-      input: JSON.stringify({ tool_name: "Read", cwd: "/work", tool_input: { file_path: "/vault-test/vault/private.md" } }),
-      encoding: "utf8",
-      env,
-    });
-    assert.equal(claudeRes.status, 0, `expected JSON deny, stderr: ${claudeRes.stderr}`);
-    assert.equal(JSON.parse(claudeRes.stdout).hookSpecificOutput.permissionDecision, "deny");
-
-    const copilotRes = spawnSync(bashPath, [agentMemoryGuard], {
-      input: JSON.stringify({ toolName: "view", cwd: "/work", toolArgs: { path: "/vault-test/vault/private.md" } }),
-      encoding: "utf8",
-      env,
-    });
-    assert.equal(copilotRes.status, 0, `expected JSON deny, stderr: ${copilotRes.stderr}`);
-    assert.equal(JSON.parse(copilotRes.stdout).permissionDecision, "deny");
-  } finally {
-    rmSync(fakeBin, { recursive: true, force: true });
-  }
-});
-
-test("agent-memory-guard enforces vault boundaries for Copilot and Claude Code payloads", (t) => {
-  const hasGnuRealpath =
-    spawnSync("realpath", ["-m", "/tmp"], { encoding: "utf8" }).status === 0 ||
-    spawnSync("grealpath", ["-m", "/tmp"], { encoding: "utf8" }).status === 0;
-  const hasJq = spawnSync("jq", ["--version"], { encoding: "utf8" }).status === 0;
-  if (!hasGnuRealpath || !hasJq) {
-    t.skip("requires GNU realpath (-m) or grealpath and jq on PATH");
-    return;
-  }
-
-  const env = {
-    ...process.env,
-    AGENT_VAULT_ROOT: "/vault-test/Vault",
-    AGENT_MEMORY_ROOT: "/vault-test/Vault/agent-memory",
-  };
-
-  function runGuard(payload, args = []) {
-    const res = spawnSync("bash", [agentMemoryGuard, ...args], {
-      input: JSON.stringify(payload),
-      encoding: "utf8",
-      env,
-    });
-    assert.equal(res.status, 0, `agent-memory-guard failed: ${res.stderr}`);
-    const parsed = JSON.parse(res.stdout);
-    const decision = parsed.permissionDecision ?? parsed.hookSpecificOutput?.permissionDecision ?? "none";
-    const format = "hookSpecificOutput" in parsed || "continue" in parsed ? "legacy" : "copilot";
-    return { decision, format };
-  }
-
-  assert.deepEqual(
-    runGuard({ toolName: "create", cwd: "/work", toolArgs: { path: "/work/new.txt", file_text: "x" } }),
-    { decision: "ask", format: "copilot" },
-  );
-  assert.deepEqual(
-    runGuard({ toolName: "create", cwd: "/work", toolArgs: { path: "/vault-test/Vault/agent-memory/note.md", file_text: "x" } }),
-    { decision: "none", format: "copilot" },
-  );
-  assert.deepEqual(
-    runGuard({ toolName: "view", cwd: "/work", toolArgs: JSON.stringify({ path: "/vault-test/Vault/private.md" }) }),
-    { decision: "deny", format: "copilot" },
-  );
-  assert.deepEqual(
-    runGuard({ toolName: "grep", cwd: "/work", toolArgs: { pattern: "x", paths: ["/work", "/vault-test"] } }),
-    { decision: "deny", format: "copilot" },
-  );
-  assert.deepEqual(
-    runGuard({ toolName: "view", cwd: "/work", toolArgs: { path: "/work/README.md" } }),
-    { decision: "none", format: "copilot" },
-  );
-  assert.deepEqual(
-    runGuard({ toolName: "bash", cwd: "/work", toolArgs: { command: "cat /vault-test/Vault/private.md" } }),
-    { decision: "deny", format: "copilot" },
-  );
-  assert.deepEqual(
-    runGuard({ tool_name: "Read", cwd: "/work", tool_input: { file_path: "/vault-test/Vault/private.md" } }),
-    { decision: "deny", format: "legacy" },
-  );
-  assert.deepEqual(
-    runGuard({ tool_name: "Read", cwd: "/work", tool_input: { file_path: "/work/README.md" } }),
-    { decision: "none", format: "legacy" },
-  );
-  assert.deepEqual(
-    runGuard({ tool_name: "Bash", cwd: "/work", tool_input: { command: "cat /vault-test/Vault/private.md" } }, ["--sandboxed-bash"]),
-    { decision: "none", format: "legacy" },
-  );
-  assert.deepEqual(
-    runGuard(
-      { tool_name: "Bash", cwd: "/work", tool_input: { command: "cat /vault-test/Vault/private.md", dangerouslyDisableSandbox: true } },
-      ["--sandboxed-bash"],
-    ),
-    { decision: "deny", format: "legacy" },
-  );
-
-  if (process.platform === "darwin") {
-    assert.deepEqual(
-      runGuard({ tool_name: "Read", cwd: "/work", tool_input: { file_path: "/vault-test/VAULT/private.md" } }),
-      { decision: "deny", format: "legacy" },
-    );
-    assert.deepEqual(
-      runGuard({ toolName: "glob", cwd: "/work", toolArgs: { pattern: "*.md", paths: ["/vault-test/VAULT"] } }),
-      { decision: "deny", format: "copilot" },
-    );
   }
 });

@@ -47,10 +47,8 @@ generates client target files under `targets/`:
 - `src/agents/` — canonical definitions for `advisor`, `code-review-agent`,
   `council-member`, `orchestrator`, and `scout-agent`.
 - `hooks/` — `command-policy.mjs` (best-effort credential-printing PreToolUse
-  guardrail for Claude Code and Copilot; not a sandbox), `scout-gh-guard.mjs`
-  (read-only `gh` guard for `scout-agent`), and `agent-memory-guard.sh`
-  (vault-boundary hook; requires `jq` and GNU coreutils `realpath -m/-ms` or
-  `grealpath`, and fails closed if either is missing).
+  guardrail for Claude Code and Copilot; not a sandbox) and `scout-gh-guard.mjs`
+  (read-only `gh` guard for `scout-agent`).
 - `plugins/opencode/` — OpenCode V2 plugins (`rtk.ts` and `gradle-daemon.ts`).
   Note: `rtk.ts` rewrites commands before OpenCode evaluates permissions, so
   include `rtk <cmd>` patterns in shell allow/deny rules when `rtk` is enabled.
@@ -74,6 +72,9 @@ generates client target files under `targets/`:
 - **OpenCode V2**: copy `targets/opencode/AGENTS.md` to your OpenCode rules
   path, and merge `targets/opencode/agents.json` (`agents`) and
   `targets/opencode/mcp.json` (`mcp.servers`) into your OpenCode settings.
+  `orchestrator` defaults to `edit: deny *`; if you keep durable plans on disk,
+  add an `edit: allow` rule for your plan directory (or pass
+  `extraPermissions.orchestrator` via `nix/agents.nix`).
 
 ## Nix
 
@@ -101,8 +102,6 @@ composable helpers in `nix/`:
   `lib.hm.mcp`).
 - `nix/opencode-plugins.nix` — `import "${skillektion}/nix/opencode-plugins.nix" { inherit lib pkgs; enableRtk = true; enableGradleDaemon = true; }`
   returns `{ packages, plugins }`.
-- `nix/agent-memory-guard.nix` — `import "${skillektion}/nix/agent-memory-guard.nix" { inherit lib pkgs agentMemoryRoot agentVaultRoot; }`
-  wraps `hooks/agent-memory-guard.sh` with GNU coreutils and `jq`.
 - `nix/pr-mr-watch.nix` — `pkgs.callPackage "${skillektion}/nix/pr-mr-watch.nix" { }`
   packages the `watch-pr-mr` helper script.
 
