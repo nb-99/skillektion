@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "servers": {
+    "context7": {
+      "description": "Version-accurate library documentation and API references",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.9.20"]
+    },
+    "gh_grep": {
+      "description": "Public cross-repository code search via grep.app",
+      "transport": "http",
+      "url": "https://mcp.grep.app"
+    },
+    "superlogical": {
+      "description": "Rex community documentation and release notes",
+      "transport": "http",
+      "url": "https://www.superlogical.com/rex/community-mcp"
+    },
+    "terraform": {
+      "description": "Terraform and OpenTofu registry lookup for providers, modules, and policies",
+      "transport": "stdio",
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "hashicorp/terraform-mcp-server:0.5.2"]
+    }
+  }
+}

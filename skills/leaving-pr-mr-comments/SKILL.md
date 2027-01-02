@@ -40,6 +40,9 @@ Write the comment itself in a direct style:
 - Distinguish verified facts from judgment.
 
 Preview the final Markdown before posting so quoting and blank lines render as
-shown. After posting, verify that the host returned the comment or review URL.
-Resolve a review thread only after its response was posted successfully, and
-only where the host lets you resolve threads.
+shown. Publish each authorized reply immediately instead of collecting replies
+in a pending review. After posting, verify that the host returned the comment or
+review URL, and on GitHub confirm the comment's `state` is `SUBMITTED` rather
+than `PENDING` (a reply URL alone does not prove publication). Resolve a review
+thread only after its response is confirmed published, and only where the host
+lets you resolve threads.

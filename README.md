@@ -1,7 +1,8 @@
 # Skillektion
 
-A small, curated collection of agent skills. `skills/` always contains the
-exact files users install.
+A curated collection of portable agent skills, shared rules, subagents, hooks,
+OpenCode plugins, and public MCP server definitions. `skills/` always contains
+the exact files users install.
 
 ## Install
 
@@ -26,6 +27,55 @@ npx skills add nb-99/skillektion
 Both installers support selecting skills and target agents. Pin a published
 Skillektion release with `--pin <tag>` when reproducibility matters.
 
+### Claude Code Marketplace
+
+Skillektion publishes `.claude-plugin/marketplace.json`, bundling the `skills/`
+catalog, the shared subagents (`advisor`, `code-review-agent`, `orchestrator`,
+`scout-agent`), and the Bash `command-policy` hook:
+
+```
+/plugin marketplace add nb-99/skillektion
+/plugin install skillektion@skillektion
+```
+
+## Portable Agent Setup
+
+Beyond `skills/`, Skillektion maintains canonical portable configuration and
+generates client target files under `targets/`:
+
+- `rules/agent-rules.md` — shared engineering, writing, and delegation rules.
+- `src/agents/` — canonical definitions for `advisor`, `code-review-agent`,
+  `council-member`, `orchestrator`, and `scout-agent`.
+- `hooks/` — `command-policy.mjs` (best-effort credential-printing PreToolUse
+  guardrail for Claude Code and Copilot; not a sandbox) and `scout-gh-guard.mjs`
+  (read-only `gh` guard for `scout-agent`).
+- `plugins/opencode/` — OpenCode V2 plugins (`rtk.ts` and `gradle-daemon.ts`).
+  Note: `rtk.ts` rewrites commands before OpenCode evaluates permissions, so
+  include `rtk <cmd>` patterns in shell allow/deny rules when `rtk` is enabled.
+- `mcp/catalog.json` — public MCP catalog (`context7`, `gh_grep`,
+  `superlogical`, `terraform`).
+- `targets/{claude-code,copilot,opencode}/` and `.claude-plugin/marketplace.json`
+  — generated client files kept in sync by `npm run targets`.
+
+### Using generated `targets/` without Nix
+
+- **Claude Code**: install the marketplace plugin above for `skills/`, the four
+  subagents, and the Bash `command-policy` hook; merge
+  `targets/claude-code/mcp.json` into your MCP config if you want the public
+  MCP servers (`context7` needs `CONTEXT7_API_KEY`, `terraform` needs Docker).
+- **Copilot CLI / VS Code**: copy
+  `targets/copilot/instructions/shared-rules.instructions.md` and
+  `targets/copilot/agents/*.agent.md` into `${COPILOT_HOME:-$HOME/.copilot}/`,
+  copy `hooks/command-policy.mjs` and `targets/copilot/hooks/command-policy.json`
+  into `${COPILOT_HOME:-$HOME/.copilot}/hooks/`, and merge
+  `targets/copilot/mcp-config.json`.
+- **OpenCode V2**: copy `targets/opencode/AGENTS.md` to your OpenCode rules
+  path, and merge `targets/opencode/agents.json` (`agents`) and
+  `targets/opencode/mcp.json` (`mcp.servers`) into your OpenCode settings.
+  `orchestrator` defaults to `edit: deny *`; if you keep durable plans on disk,
+  add an `edit: allow` rule for your plan directory (or pass
+  `extraPermissions.orchestrator` via `nix/agents.nix`).
+
 ## Nix
 
 Consume Skillektion as a non-flake input:
@@ -37,8 +87,23 @@ inputs.skillektion = {
 };
 ```
 
-Client adapters can enumerate `${inputs.skillektion}/skills` and link each
-complete directory into the client's global or project skill location.
+Client adapters can enumerate `${inputs.skillektion}/skills` and import the
+composable helpers in `nix/`:
+
+- `nix/agents.nix` — `let agents = import "${skillektion}/nix/agents.nix" { inherit lib; };`
+  exposes `agents.opencode { models, permissions, extraPermissions, descriptions, scratch }`,
+  `agents.copilot { pkgs, models, descriptions }`, and
+  `agents.claudeCode { pkgs, models, efforts, descriptions, mcpPrefix, scoutGhGuard }`.
+- `nix/mcp.nix` — `let mcp = import "${skillektion}/nix/mcp.nix";` exposes
+  `mcp.publicServers { lib, pkgs, context7ApiKeyFile, context7Package }`
+  (`context7ApiKeyFile` must be a runtime string path, never a Nix path
+  literal), plus `mcp.toOpencodeServers { lib, servers }` and
+  `mcp.toCopilotServers { lib, servers }` (both expect Home Manager's `lib` for
+  `lib.hm.mcp`).
+- `nix/opencode-plugins.nix` — `import "${skillektion}/nix/opencode-plugins.nix" { inherit lib pkgs; enableRtk = true; enableGradleDaemon = true; }`
+  returns `{ packages, plugins }`.
+- `nix/pr-mr-watch.nix` — `pkgs.callPackage "${skillektion}/nix/pr-mr-watch.nix" { }`
+  packages the `watch-pr-mr` helper script.
 
 ## Catalog
 
@@ -69,10 +134,18 @@ invocation policy for Codex and clients that honor
 
 ## Maintenance
 
-Validate the catalog:
+Validate the catalog and generated targets:
 
 ```sh
 npm test
+npm run targets:check
+```
+
+Regenerate `targets/` and `.claude-plugin/marketplace.json` after editing
+canonical sources under `rules/`, `src/agents/`, `hooks/`, or `mcp/`:
+
+```sh
+npm run targets
 ```
 
 Refresh all mirrors from their pinned revisions:

@@ -1,0 +1,292 @@
+{
+  "version": 1,
+  "agents": {
+    "advisor": {
+      "prompt": "advisor.md",
+      "description": "Second opinion from a stronger model before committing to a non-obvious plan, design, or trade-off, or after two failed attempts at the same bug. Pass the goal, constraints, options considered, evidence, and relevant files. Returns one recommendation with reasons, risks, and what would change it. Not for diff review or external research.",
+      "clients": {
+        "opencode": {
+          "mode": "all",
+          "permissions": [
+            { "action": "edit", "resource": "*", "effect": "deny" },
+            { "action": "subagent", "resource": "*", "effect": "deny" },
+            { "action": "todowrite", "resource": "*", "effect": "deny" },
+            { "action": "shell", "resource": "*", "effect": "deny" }
+          ]
+        },
+        "copilot": {
+          "tools": ["read", "search", "web"],
+          "userInvocable": true
+        },
+        "claudeCode": {
+          "tools": ["Read", "Glob", "Grep", "LSP", "WebFetch", "WebSearch", "Skill"],
+          "defaultModel": "opus",
+          "effort": "high"
+        }
+      }
+    },
+    "code-review-agent": {
+      "prompt": "code-review-agent.md",
+      "description": "Reviews a finished change from a fresh context. Pass the goal, the diff or files, any check results you already have, the rubric, and the assigned scope (one lane or a full review). Start it through the code-review or council skill.",
+      "clients": {
+        "opencode": {
+          "mode": "subagent",
+          "scratch": "Put throwaway reproduction scripts in a task-specific scratch directory under `$TMPDIR/opencode/` and remove that directory before reporting.",
+          "delegation": "You may delegate to `scout-agent` for external documentation or API verification and to `explore` for broad codebase lookups.",
+          "permissions": [
+            { "action": "edit", "resource": "*", "effect": "deny" },
+            { "action": "subagent", "resource": "*", "effect": "deny" },
+            { "action": "todowrite", "resource": "*", "effect": "deny" },
+            { "action": "shell", "resource": "*git add *", "effect": "deny" },
+            { "action": "shell", "resource": "*git am *", "effect": "deny" },
+            { "action": "shell", "resource": "*git apply *", "effect": "deny" },
+            { "action": "shell", "resource": "*git checkout *", "effect": "deny" },
+            { "action": "shell", "resource": "*git cherry-pick *", "effect": "deny" },
+            { "action": "shell", "resource": "*git clean *", "effect": "deny" },
+            { "action": "shell", "resource": "*git commit *", "effect": "deny" },
+            { "action": "shell", "resource": "*git merge *", "effect": "deny" },
+            { "action": "shell", "resource": "*git mv *", "effect": "deny" },
+            { "action": "shell", "resource": "*git pull *", "effect": "deny" },
+            { "action": "shell", "resource": "*git push *", "effect": "deny" },
+            { "action": "shell", "resource": "*git rebase *", "effect": "deny" },
+            { "action": "shell", "resource": "*git reset *", "effect": "deny" },
+            { "action": "shell", "resource": "*git restore *", "effect": "deny" },
+            { "action": "shell", "resource": "*git revert *", "effect": "deny" },
+            { "action": "shell", "resource": "*git rm *", "effect": "deny" },
+            { "action": "shell", "resource": "*git stash *", "effect": "deny" },
+            { "action": "shell", "resource": "*git switch *", "effect": "deny" },
+            { "action": "shell", "resource": "*git tag *", "effect": "deny" },
+            { "action": "shell", "resource": "* --fix*", "effect": "deny" },
+            { "action": "shell", "resource": "* --write*", "effect": "deny" },
+            { "action": "shell", "resource": "*sed -i*", "effect": "deny" },
+            { "action": "subagent", "resource": "explore", "effect": "allow" },
+            { "action": "subagent", "resource": "scout-agent", "effect": "allow" }
+          ]
+        },
+        "copilot": {
+          "tools": ["read", "search", "execute", "web"],
+          "userInvocable": true,
+          "scratch": "Put throwaway reproduction scripts in a temporary scratch directory under `$TMPDIR/agent-scratch/` and remove that directory before reporting."
+        },
+        "claudeCode": {
+          "disallowedTools": ["Write", "Edit", "NotebookEdit"],
+          "defaultModel": "opus",
+          "effort": "high",
+          "scratch": "Put throwaway reproduction scripts in a temporary scratch directory under `$TMPDIR/agent-scratch/` and remove that directory before reporting.",
+          "delegation": "You may delegate to `scout-agent` for external documentation or API verification and to `Explore` for broad codebase lookups."
+        }
+      }
+    },
+    "council-member": {
+      "prompt": "council-member.md",
+      "description": "Independent read-only member of a multi-model council. Start only through the council skill with an explicit model per lab. Reviews a change directly or coordinates per-lane code-review-agent subagents on the same assigned model, and critiques plans or designs read-only.",
+      "clients": {
+        "opencode": {
+          "mode": "subagent",
+          "scratch": "Put throwaway reproduction scripts in a task-specific scratch directory under `$TMPDIR/opencode/` and remove that directory before reporting.",
+          "permissions": [
+            { "action": "edit", "resource": "*", "effect": "deny" },
+            { "action": "subagent", "resource": "*", "effect": "deny" },
+            { "action": "todowrite", "resource": "*", "effect": "deny" },
+            { "action": "shell", "resource": "*git add *", "effect": "deny" },
+            { "action": "shell", "resource": "*git am *", "effect": "deny" },
+            { "action": "shell", "resource": "*git apply *", "effect": "deny" },
+            { "action": "shell", "resource": "*git checkout *", "effect": "deny" },
+            { "action": "shell", "resource": "*git cherry-pick *", "effect": "deny" },
+            { "action": "shell", "resource": "*git clean *", "effect": "deny" },
+            { "action": "shell", "resource": "*git commit *", "effect": "deny" },
+            { "action": "shell", "resource": "*git merge *", "effect": "deny" },
+            { "action": "shell", "resource": "*git mv *", "effect": "deny" },
+            { "action": "shell", "resource": "*git pull *", "effect": "deny" },
+            { "action": "shell", "resource": "*git push *", "effect": "deny" },
+            { "action": "shell", "resource": "*git rebase *", "effect": "deny" },
+            { "action": "shell", "resource": "*git reset *", "effect": "deny" },
+            { "action": "shell", "resource": "*git restore *", "effect": "deny" },
+            { "action": "shell", "resource": "*git revert *", "effect": "deny" },
+            { "action": "shell", "resource": "*git rm *", "effect": "deny" },
+            { "action": "shell", "resource": "*git stash *", "effect": "deny" },
+            { "action": "shell", "resource": "*git switch *", "effect": "deny" },
+            { "action": "shell", "resource": "*git tag *", "effect": "deny" },
+            { "action": "shell", "resource": "* --fix*", "effect": "deny" },
+            { "action": "shell", "resource": "* --write*", "effect": "deny" },
+            { "action": "shell", "resource": "*sed -i*", "effect": "deny" },
+            { "action": "question", "resource": "*", "effect": "deny" },
+            { "action": "subagent", "resource": "code-review-agent", "effect": "allow" },
+            { "action": "subagent", "resource": "explore", "effect": "allow" },
+            { "action": "subagent", "resource": "scout-agent", "effect": "allow" }
+          ]
+        }
+      }
+    },
+    "orchestrator": {
+      "prompt": "orchestrator.md",
+      "description": "Coordinates multi-part or multi-session work: keeps a durable plan, delegates to subagents, reconciles their reports, and verifies the result. Does not edit project files itself.",
+      "clients": {
+        "opencode": {
+          "mode": "primary",
+          "permissions": [
+            { "action": "edit", "resource": "*", "effect": "deny" }
+          ]
+        },
+        "copilot": {
+          "tools": ["read", "search", "edit", "execute", "agent", "web"],
+          "userInvocable": true,
+          "disableModelInvocation": true
+        },
+        "claudeCode": {
+          "defaultModel": "opus",
+          "effort": "medium",
+          "descriptionSuffix": "Runs as the main agent through `claude --agent orchestrator`; do not delegate to it."
+        }
+      }
+    },
+    "scout-agent": {
+      "prompt": "scout-agent.md",
+      "description": "Research without changing the workspace: official documentation and API facts (Context7, websearch, webfetch), GitHub repositories, issues, PRs, releases, and files (read-only gh CLI), Rex community documentation and release notes (Superlogical), the Terraform/OpenTofu registry (providers, modules, policies), and public code examples (gh_grep). Use for any question needing current external information and for version-accurate dependency docs. State the depth (quick, standard, or thorough) and any length limit; the agent returns findings with sources and explicit uncertainty.",
+      "clients": {
+        "opencode": {
+          "mode": "all",
+          "includeGhCliGuide": true,
+          "permissions": [
+            { "action": "edit", "resource": "*", "effect": "deny" },
+            { "action": "subagent", "resource": "*", "effect": "deny" },
+            { "action": "todowrite", "resource": "*", "effect": "deny" },
+            { "action": "shell", "resource": "*", "effect": "deny" },
+            { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh repo view *", "effect": "allow" },
+            { "action": "shell", "resource": "gh repo list *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh repo list *", "effect": "allow" },
+            { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh issue view *", "effect": "allow" },
+            { "action": "shell", "resource": "gh issue list *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh issue list *", "effect": "allow" },
+            { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh pr view *", "effect": "allow" },
+            { "action": "shell", "resource": "gh pr list *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh pr list *", "effect": "allow" },
+            { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh pr diff *", "effect": "allow" },
+            { "action": "shell", "resource": "gh pr checks *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh pr checks *", "effect": "allow" },
+            { "action": "shell", "resource": "gh pr status *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh pr status *", "effect": "allow" },
+            { "action": "shell", "resource": "gh release view *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh release view *", "effect": "allow" },
+            { "action": "shell", "resource": "gh release list *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh release list *", "effect": "allow" },
+            { "action": "shell", "resource": "gh run view *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh run view *", "effect": "allow" },
+            { "action": "shell", "resource": "gh run list *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh run list *", "effect": "allow" },
+            { "action": "shell", "resource": "gh workflow view *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh workflow view *", "effect": "allow" },
+            { "action": "shell", "resource": "gh workflow list *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh workflow list *", "effect": "allow" },
+            { "action": "shell", "resource": "gh search *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh search *", "effect": "allow" },
+            { "action": "shell", "resource": "gh label list *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh label list *", "effect": "allow" },
+            { "action": "shell", "resource": "gh ruleset list *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh ruleset list *", "effect": "allow" },
+            { "action": "shell", "resource": "gh ruleset view *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh ruleset view *", "effect": "allow" },
+            { "action": "shell", "resource": "gh ruleset check *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh ruleset check *", "effect": "allow" },
+            { "action": "shell", "resource": "gh api *", "effect": "allow" },
+            { "action": "shell", "resource": "rtk gh api *", "effect": "allow" },
+            { "action": "shell", "resource": "*gh api -i*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * -i*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t-i*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api -X*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * -X*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t-X*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api --method*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * --method*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t--method*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api -f*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * -f*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t-f*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api --raw-field*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * --raw-field*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t--raw-field*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api -F*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * -F*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t-F*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api --field*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * --field*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t--field*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api --input*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * --input*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t--input*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api graphql*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * graphql*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\tgraphql*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api /graphql*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * /graphql*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t/graphql*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api 'graphql'*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * 'graphql'*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t'graphql'*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api \"graphql\"*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * \"graphql\"*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t\"graphql\"*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api '/graphql'*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * '/graphql'*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t'/graphql'*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api \"/graphql\"*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api * \"/graphql\"*", "effect": "deny" },
+            { "action": "shell", "resource": "*gh api *\t\"/graphql\"*", "effect": "deny" },
+            { "action": "shell", "resource": "* -w *", "effect": "deny" },
+            { "action": "shell", "resource": "*\t-w *", "effect": "deny" },
+            { "action": "shell", "resource": "* --web*", "effect": "deny" },
+            { "action": "shell", "resource": "*\t--web*", "effect": "deny" },
+            { "action": "context7_*", "resource": "*", "effect": "allow" },
+            { "action": "gh_grep_*", "resource": "*", "effect": "allow" },
+            { "action": "superlogical_*", "resource": "*", "effect": "allow" },
+            { "action": "terraform_*", "resource": "*", "effect": "allow" }
+          ]
+        },
+        "copilot": {
+          "description": "Research without changing the workspace: official documentation and API facts (Context7, web, webfetch), GitHub repositories, code, files, issues, and PRs (read-only GitHub MCP), Rex community documentation and release notes (Superlogical), the Terraform/OpenTofu registry (providers, modules, policies), and public code examples (gh_grep). Use for any question needing current external information and for version-accurate dependency docs. State the depth (quick, standard, or thorough) and any length limit; the agent returns findings with sources and explicit uncertainty.",
+          "tools": [
+            "read",
+            "search",
+            "web",
+            "context7/*",
+            "gh_grep/*",
+            "github-mcp-server/get_file_contents",
+            "github-mcp-server/search_code",
+            "github-mcp-server/search_repositories",
+            "github-mcp-server/list_branches",
+            "github-mcp-server/list_commits",
+            "github-mcp-server/get_commit",
+            "github-mcp-server/issue_read",
+            "github-mcp-server/list_issues",
+            "github-mcp-server/search_issues",
+            "github-mcp-server/pull_request_read",
+            "github-mcp-server/list_pull_requests",
+            "github-mcp-server/search_pull_requests",
+            "github-mcp-server/actions_list",
+            "github-mcp-server/actions_get",
+            "github-mcp-server/get_job_logs",
+            "github-mcp-server/list_workflow_runs",
+            "github-mcp-server/get_workflow_run",
+            "github-mcp-server/list_workflows",
+            "github-mcp-server/get_workflow_run_logs",
+            "github-mcp-server/get_workflow",
+            "superlogical/*",
+            "terraform/*"
+          ],
+          "userInvocable": true
+        },
+        "claudeCode": {
+          "description": "Research without changing the workspace: official documentation and API facts (Context7, WebSearch, WebFetch), GitHub repositories, issues, PRs, releases, and files (read-only gh CLI when configured), Rex community documentation and release notes (Superlogical), the Terraform/OpenTofu registry (providers, modules, policies), and public code examples (gh_grep). Use for any question needing current external information and for version-accurate dependency docs. State the depth (quick, standard, or thorough) and any length limit; the agent returns findings with sources and explicit uncertainty.",
+          "tools": ["Read", "Glob", "Grep", "WebFetch", "WebSearch", "Skill", "ToolSearch"],
+          "mcpServers": ["context7", "gh_grep", "superlogical", "terraform"],
+          "defaultModel": "sonnet",
+          "effort": "medium"
+        }
+      }
+    }
+  }
+}

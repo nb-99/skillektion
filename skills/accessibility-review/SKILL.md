@@ -21,7 +21,7 @@ Audit a design, component, or page for WCAG 2.1 AA accessibility compliance.
 - **2.1.1** All functionality available via keyboard
 - **2.4.3** Logical focus order
 - **2.4.7** Visible focus indicator
-- **2.5.5** Touch target >= 44x44 CSS pixels
+- **2.5.5** (AAA, recommended) Touch target >= 44x44 CSS pixels
 
 ### Understandable
 

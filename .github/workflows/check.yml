@@ -16,4 +16,5 @@ jobs:
         with:
           node-version: 20
       - run: npm test
+      - run: npm run targets:check
       - run: npm run sync:check

@@ -15,5 +15,7 @@ It changes the following:
 - Replaces connector placeholders with tool-agnostic guidance for inspecting
   local code, rendered pages, or connected design tools, and filing tickets only
   when requested.
+- Labels SC 2.5.5 (44x44 CSS px touch targets) as WCAG 2.1 AAA (recommended)
+  rather than AA.
 
 Licensed under the Apache-2.0 terms in `LICENSE.upstream`.

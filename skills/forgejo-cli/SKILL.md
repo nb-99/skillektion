@@ -43,6 +43,11 @@ Forgejo-specific facts that change how you work:
   present.
 - AGit is the Forgejo-specific flow for opening a pull request without a
   fork, by pushing refs with Git options.
+- Forgejo's package REST API has no `/packages/{owner}/{type}/{name}`
+  version-list route: list versions with
+  `GET /api/v1/packages/{owner}?type=container&q=<name>` and delete with
+  `DELETE /api/v1/packages/{owner}/{type}/{name}/{version}`. Package cleanup
+  rules are UI-only (no REST endpoint).
 
 ## Tool choice
 
