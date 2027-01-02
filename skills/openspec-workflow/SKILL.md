@@ -31,18 +31,23 @@ small, localized fix unless the user requests it.
 
 ## Archive
 
-Before `/opsx:archive`, complete all of the following:
+`openspec archive <change> -y` moves `openspec/changes/<change>/` to
+`openspec/changes/archive/<date>-<change>/` and applies every delta directly to
+`openspec/specs/`. Before `/opsx:archive`, complete all of the following:
 
-1. Run the relevant tests, linting, type checks, and OpenSpec validation.
-2. Review each delta requirement and scenario against the canonical
-   `openspec/specs/**` specifications.
-3. Update every affected canonical specification so it fully represents the
-   implemented behavior, including changed requirements, scenarios, and
-   cross-specification consequences.
-4. Do not archive a change while its delta changes behavior that the canonical
-   specifications omit or contradict.
-5. Summarize the validation and canonical-specification updates, then ask the
-   user to confirm archiving.
+1. Run the relevant tests, linting, type checks, and strict OpenSpec validation
+   (`openspec validate <change> --strict` and `openspec validate --all --strict`).
+2. Reconcile every delta requirement and scenario against the actual
+   implementation before archiving. When a requirement does not hold, either
+   implement it or rewrite the delta requirement to state the implemented
+   behavior, name the exception explicitly, and add one TODO entry per remaining
+   gap referencing that requirement.
+3. Resolve open tasks first so `openspec validate --archived` stays clean.
+4. Do not hand-edit canonical `openspec/specs/**` ahead of archiving: `openspec
+   archive` performs the sync itself and matches `MODIFIED` requirements by
+   exact title, so editing both sides duplicates the change.
+5. Summarize the validation and delta updates, then ask the user to confirm
+   archiving.
 
 Use `openspec init` or `openspec update` only after explicit user approval,
 because either command changes repository files.

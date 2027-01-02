@@ -25,6 +25,9 @@
   been made since. Report checks that could not run and remaining uncertainty.
 - On Nix systems, use `nix-shell -p PACKAGE_NAME --run 'COMMAND'` for an unavailable utility, and use Docker only when
   nixpkgs has no suitable package. Always pass container secrets with `--env-file`, never inline.
+- When a sandbox restriction blocks expected work, report four facts and wait for confirmation before continuing: the
+  attempted operation, what the sandbox blocked, the expected result, and the exact command or action to run outside the
+  sandbox.
 - Ask before persisting reusable context in `AGENTS.md` or a skill.
 
 ## Writing
